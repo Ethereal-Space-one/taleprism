@@ -4,6 +4,7 @@ import type { ImageRequest } from './imageRecovery'
 import { ReaderImageRetry } from './ReaderImageRetry'
 import { ReaderPlateMotion } from './ReaderPlateMotion'
 import type { EnvironmentMotionRecipe } from './motion/recipes'
+import type { ChibiDirection } from './graphs/chibiDirectorsCut'
 
 export function ReaderPlate({
   plate,
@@ -13,6 +14,7 @@ export function ReaderPlate({
   visualDescription,
   request,
   motionRecipe,
+  chibiDirection,
   motionArmed = false,
   motionSeen,
   onLoad,
@@ -27,6 +29,7 @@ export function ReaderPlate({
   visualDescription?: string | null
   request?: ImageRequest
   motionRecipe?: EnvironmentMotionRecipe | null
+  chibiDirection?: ChibiDirection
   motionArmed?: boolean
   motionSeen?: Set<string>
   onLoad: () => void
@@ -51,7 +54,15 @@ export function ReaderPlate({
         ref={art}
         className="reader-plate-art"
         data-illustration-anchor="true"
-        data-auto-motion={motionRecipe && asset && !failed ? plate.id : undefined}
+        data-auto-motion={
+          asset && !failed && (motionRecipe || chibiDirection?.transition) ? plate.id : undefined
+        }
+        data-chibi-look={asset && !failed ? chibiDirection?.look : undefined}
+        data-chibi-transition={
+          asset && request?.status === 'ready' && motionArmed
+            ? chibiDirection?.transition
+            : undefined
+        }
         aria-label={`放大插图：${plate.title}`}
         aria-describedby={descriptionId}
         onClick={onOpen}

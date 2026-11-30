@@ -27,6 +27,7 @@ try {
     JSON.parse(fs.readFileSync(path.join(root, 'backend/src/storygal/chibi_plate_presentation.json'), 'utf8')),
     'author-review presentation data must match the Reader’s curated presentation data',
   )
+  const { chibiDirectorsCut } = require(path.join(temp, 'reader/graphs/chibiDirectorsCut.js'))
   const { resolvePlatePresentations } = require(path.join(temp, 'reader/platePresentation.js'))
   const { galleryAtPosition, openImageVisit, requestImage } = require(path.join(temp, 'reader/imageBrowsing.js'))
   const { readRecord, validPosition, search } = require(path.join(temp, 'reader/model.js'))
@@ -50,7 +51,7 @@ try {
       }
     }),
     config: {
-      scenes: [],
+      scenes: [], map_profile: 'chibi',
       illustrations: rebuild.plan.shots.map((s) => ({
         id: s.id, title: s.title, after_byte: s.after_byte,
         image_asset_id: s.image_asset_id, description: s.moment,
@@ -110,6 +111,32 @@ try {
   assert.equal(order[order.indexOf(fire.id) + 1], '未知黃蓋性命如何，且看下文分解。')
 
   const copy = () => JSON.parse(before)
+
+  const cut = chibiDirectorsCut(fixture, model)
+  assert.deepEqual([...cut.byPlate].map(([id, direction]) => [id, direction.transition]), [
+    ['river-overlook', 'mist'],
+    ['wind-in-tent', 'wind'],
+    ['huanggai-departure', undefined],
+    ['fire-panorama', 'embers'],
+    ['retreat-column', undefined],
+    ['huarong-encounter', undefined],
+  ])
+  assert(cut.soundAt(63)[0] > cut.soundAt(0)[0])
+  assert(cut.soundAt(6136)[1] > cut.soundAt(6135)[1], 'wind waits for the poem boundary')
+  assert.equal(cut.soundAt(16034)[2], 0)
+  assert(cut.soundAt(16035)[2] > 0, 'fire waits for the poem boundary')
+  assert(cut.soundAt(19465)[2] < cut.soundAt(19464)[2])
+  assert.equal(cut.soundAt(24806)[2], 0)
+  for (const alter of [
+    (d) => { d.config.map_profile = null },
+    (d) => { d.media[wind.image_asset_id].sha256 = 'replacement' },
+    (d) => { d.blocks = d.blocks.filter((b) => b.byte_end !== 6136) },
+    (d) => { d.project.canonical_sha256 = 'replacement' },
+  ]) {
+    const changed = copy()
+    alter(changed)
+    assert.equal(chibiDirectorsCut(changed, resolvePlatePresentations(changed)), null)
+  }
   // Same reviewed publication, as compiled by Production.apply in a restored editable copy.
   // IDs are stable positions in that copy: never normalize them in the config or bookmark keys.
   const { resolveReadingMotion, resolveEnvironmentMotion } = require(path.join(temp, 'reader/motion/recipes.js'))

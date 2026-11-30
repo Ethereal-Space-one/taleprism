@@ -9,7 +9,16 @@ try {
     JSON.parse(document.getElementById('taleprism-story')!.textContent!),
   )
   const onlineChibi = root.dataset.edition === 'online-chibi' && data.config.map_profile === 'chibi'
-  createRoot(root).render(<ReaderView data={data} standalone onlineChibi={onlineChibi} />)
+  const directorEdition =
+    onlineChibi && new URLSearchParams(location.search).get('edition') === 'directors-cut'
+  createRoot(root).render(
+    <ReaderView
+      data={data}
+      standalone
+      onlineChibi={onlineChibi}
+      directorEdition={directorEdition}
+    />,
+  )
 } catch {
   root.setAttribute('role', 'alert')
   root.textContent =

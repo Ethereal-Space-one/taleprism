@@ -1,0 +1,73 @@
+.reader-cover-copy .reader-edition-link {
+  display: inline-block;
+  margin-block-start: 0.65rem;
+  color: var(--reader-muted);
+  font-size: 0.82rem;
+  text-decoration: underline;
+  text-underline-offset: 0.26em;
+}
+
+.reader-plate-art[data-chibi-look='ink'] > img {
+  filter: grayscale(0.88) contrast(1.04);
+}
+
+.reader-plate-art[data-chibi-look='fire'] > img {
+  filter: saturate(0.91) contrast(1.06);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reader-plate-art[data-chibi-transition]::after {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    content: '';
+  }
+
+  .reader-plate-art[data-chibi-transition='mist']::after {
+    background: radial-gradient(ellipse at 38% 68%, #d9e0de78, transparent 71%);
+    animation: chibi-mist-recedes 2.25s ease-out both;
+  }
+
+  .reader-plate-art[data-chibi-transition='wind']::after {
+    background: linear-gradient(108deg, transparent 27%, #bfcbd042 50%, transparent 73%);
+    animation: chibi-wind-passes 1.55s ease-out both;
+  }
+
+  .reader-plate-art[data-chibi-transition='embers'] > img {
+    animation: chibi-embers-reveal 2.3s ease-out both;
+  }
+
+  @keyframes chibi-mist-recedes {
+    from {
+      opacity: 0.93;
+      transform: translateX(-4%);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(8%);
+    }
+  }
+
+  @keyframes chibi-wind-passes {
+    0% {
+      opacity: 0;
+      transform: translateX(-36%);
+    }
+    37% {
+      opacity: 0.74;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(36%);
+    }
+  }
+
+  @keyframes chibi-embers-reveal {
+    from {
+      filter: grayscale(0.83) contrast(1.03);
+    }
+    to {
+      filter: saturate(0.91) contrast(1.06);
+    }
+  }
+}

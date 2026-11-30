@@ -66,7 +66,10 @@ import {
   type ImageVisit,
 } from './reader/imageBrowsing'
 import { resolvePlatePresentations } from './reader/platePresentation'
+import { chibiDirectorsCut } from './reader/graphs/chibiDirectorsCut'
+import { useChibiSound } from './reader/useChibiSound'
 import './reader.css'
+import './reader/chibi-directors-cut.css'
 
 const EditorialPreview = lazy(() => import('./reader/EditorialPreview'))
 
@@ -193,14 +196,22 @@ export function ReaderView({
   data,
   standalone,
   onlineChibi = false,
+  directorEdition = false,
 }: {
   data: ReaderContent
   standalone: boolean
   onlineChibi?: boolean
+  directorEdition?: boolean
 }) {
   const storyGraph = useMemo(() => resolveStoryGraph(data), [data])
   const platePresentations = useMemo(() => resolvePlatePresentations(data), [data])
-  const storageKey = `storygal-reader:${data.project.id}:${data.project.canonical_sha256}`
+  const chibiDirection = useMemo(
+    () => (onlineChibi ? chibiDirectorsCut(data, platePresentations) : null),
+    [data, onlineChibi, platePresentations],
+  )
+  const director = directorEdition ? chibiDirection : null
+  const editionSuffix = director ? ':directors-cut' : ''
+  const storageKey = `storygal-reader:${data.project.id}:${data.project.canonical_sha256}${editionSuffix}`
   const editing = !standalone && new URLSearchParams(location.search).get('editing') === '1'
   const previewApplied = useRef(false)
   const [saved] = useState(() => {
@@ -416,8 +427,26 @@ export function ReaderView({
     hasStarted = useRef(false)
   const enabled = preferences.creativeAuto !== false
   const hasAuto =
-    !!echo || data.blocks.some((b) => b.soundscape) || [...motionRecipes.values()].some(Boolean)
-  const hasSound = data.blocks.some((b) => b.soundscape || b.narration || b.audio.length)
+    !!director ||
+    !!echo ||
+    data.blocks.some((b) => b.soundscape) ||
+    [...motionRecipes.values()].some(Boolean)
+  const hasSound =
+    !!director || data.blocks.some((b) => b.soundscape || b.narration || b.audio.length)
+  const directorSoundEnabled = !!director && preferences.showSoundscapes !== false
+  const currentPlate = nav.view.plate && platePresentations.get(nav.view.plate)
+  const soundPosition = currentPlate ? Math.max(at, currentPlate.disclosureByte) : at
+  const directorSound = useChibiSound(
+    directorSoundEnabled &&
+      enabled &&
+      started &&
+      !panel &&
+      !nav.visits.length &&
+      audio.status !== 'playing'
+      ? director.soundAt(soundPosition)
+      : null,
+    preferences.muted === true,
+  )
   const cues = useReadingCues({
     root: scroll,
     edition: storageKey,
@@ -441,11 +470,13 @@ export function ReaderView({
   function toggleRunning() {
     cues.invalidate()
     audio.pauseAutomaticDialogue()
+    if (!enabled && directorSoundEnabled && !preferences.muted) directorSound.unlock()
     setPreferences((v) => ({ ...v, creativeAuto: v.creativeAuto === false }))
   }
   function toggleMute() {
     const mute = preferences.muted !== true
     audio.setCueMuted(mute)
+    if (!mute && enabled && directorSoundEnabled) directorSound.unlock()
     setPreferences((v) => ({ ...v, muted: mute }))
   }
   const reachedPlates =
@@ -889,11 +920,13 @@ export function ReaderView({
     hasStarted.current = true
     const allow = hasAuto && !quiet && !editing && enabled
     const first = data.blocks[0]
+    if (allow && directorSoundEnabled && !preferences.muted) directorSound.unlock()
     cues.begin(
       fresh,
       opening && allow,
       opening &&
         allow &&
+        !director &&
         first.soundscape &&
         preferences.showSoundscapes !== false &&
         !preferences.muted
@@ -1010,6 +1043,7 @@ export function ReaderView({
   return (
     <div
       className={`reader-root ${started ? 'is-reading' : 'is-cover'} ${showArt ? '' : 'stage-collapsed'} ${illustrated ? 'is-illustrated' : ''} ${plates.length ? 'has-plates' : ''}`}
+      data-reader-edition={director ? 'directors-cut' : undefined}
       data-view-byte={at}
       data-view-plate={nav.view.plate}
       data-resume-byte={nav.resume.byte}
@@ -1065,9 +1099,11 @@ export function ReaderView({
               {data.config.title}
             </h1>
             <p className="reader-cover-subtitle">
-              {onlineChibi
-                ? '江上两营，隔水相望。'
-                : data.config.subtitle || '以原文为卷，随文字入境。'}
+              {director
+                ? '江水入墨，风过长卷。'
+                : onlineChibi
+                  ? '江上两营，隔水相望。'
+                  : data.config.subtitle || '以原文为卷，随文字入境。'}
             </p>
             {nav.resume.byte > data.blocks[0].byte_start && (
               <div className="reader-resume">
@@ -1092,12 +1128,19 @@ export function ReaderView({
                 <button onClick={() => open('restart')}>从头读起</button>
               )}
             </div>
+            {chibiDirection && (
+              <a className="reader-edition-link" href={director ? '?' : '?edition=directors-cut'}>
+                {director ? '返回原版阅读' : '试看导演版'} ↗
+              </a>
+            )}
             {hasAuto && (
               <p className="reader-cover-cues">
                 {enabled
-                  ? onlineChibi
-                    ? '风声与动效随正文出现，地图和脉络也只展开已读部分。可随时暂停或静音。'
-                    : '随读演绎 · 才读到，才出现。可随时暂停；静图不会擅自动起来。'
+                  ? director
+                    ? '导演版试读 · 江水、风声与火光随正文变化。可随时暂停或静音。'
+                    : onlineChibi
+                      ? '风声与动效随正文出现，地图和脉络也只展开已读部分。可随时暂停或静音。'
+                      : '随读演绎 · 才读到，才出现。可随时暂停；静图不会擅自动起来。'
                   : '已暂停自动演绎。进入后可继续演绎，原文不变。'}
               </p>
             )}
@@ -1149,10 +1192,16 @@ export function ReaderView({
                 active={enabled}
                 muted={!!preferences.muted}
                 sound={hasSound}
-                blocked={enabled && audio.cueBlocked && !panel && !nav.visits.length}
+                blocked={
+                  enabled &&
+                  !panel &&
+                  !nav.visits.length &&
+                  (audio.cueBlocked || (directorSoundEnabled && directorSound.needsGesture))
+                }
                 onRunning={toggleRunning}
                 onMute={toggleMute}
                 onEnable={() => {
+                  if (directorSoundEnabled) directorSound.unlock()
                   if (scroll.current) audio.enableCueSound(visibleAudioIds(scroll.current))
                 }}
               />
@@ -1316,6 +1365,7 @@ export function ReaderView({
                       }
                       data-byte-start={block.byte_start}
                       data-auto-sound={
+                        !director &&
                         block.soundscape &&
                         preferences.showSoundscapes !== false &&
                         !preferences.muted
@@ -1470,6 +1520,7 @@ export function ReaderView({
                             key={p.id}
                             plate={p}
                             motionRecipe={motionRecipes.get(p.id)}
+                            chibiDirection={enabled ? director?.byPlate.get(p.id) : undefined}
                             motionArmed={
                               enabled &&
                               started &&
@@ -2062,7 +2113,9 @@ export function ReaderView({
                 <section>
                   <h3>段落声景</h3>
                   <p>
-                    读到对应段落时演绎一次；不会为了声音翻页。仍可点听，也可隐藏入口并关闭本项自动触发。
+                    {director
+                      ? '导演版按当前段落衔接声景。这里可以同时暂停声景并收起段落试听入口。'
+                      : '读到对应段落时演绎一次；不会为了声音翻页。仍可点听，也可隐藏入口并关闭本项自动触发。'}
                   </p>
                   <button
                     aria-pressed={preferences.showSoundscapes !== false}
