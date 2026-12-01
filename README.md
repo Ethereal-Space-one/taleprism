@@ -1,5 +1,7 @@
 # ![Taleprism](docs/media/taleprism-chibi-title.webp)
 
+**简体中文** · [English](README.en.md)
+
 **以原文为底，让插图、声景与图解随叙事展开。**
 
 [**在线读《赤壁》 →**](https://ethereal-space-one.github.io/taleprism/)　·　[**用自己的小说开始 →**](#用自己的小说先做一页)
@@ -42,6 +44,10 @@
 
 [制作台：从自己的第一章到朋友断网也能打开的读本](docs/FIRST-CHAPTER.md)（包含段落试演的版本）。
 
+## 不必让每幅画都动
+
+每张成图都对照原句审查，留静也是决定。收尾时可让 AI 在声音、影像或呈现方式上再提一个点子；「都不加」也算完成。只有作者采用的安排会进入读本，读者阅读时不会调用 AI。分享用读本，继续制作请另存可编辑工程。
+
 ## 拆开一部成品，或者做自己的
 
 [**《赤壁》作品包**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-chibi-work.zip)适合看群像、战局和章节编排；[**《末班灯》作品包**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-last-light-work.zip)适合跟着三镜头练习人物、机位和道具连续性。两部作品各一个 ZIP：解压后打开 `Reader/index.html` 试读，或把同包的 `Project.zip` 导入制作台继续做。《留门》《留白处》是只读示例。
@@ -50,8 +56,4 @@
 
 **[所有作品与下载](docs/DOWNLOADS.md)**　·　[制作台安装与详细手顺](docs/快速上手.md)
 
-## 不必让每幅画都动
-
-每张成图都对照原句审查，留静也是决定。收尾时可让 AI 在声音、影像或呈现方式上再提一个点子；「都不加」也算完成。只有作者采用的安排会进入读本，读者阅读时不会调用 AI。分享用读本，继续制作请另存可编辑工程。
-
-[当前发布说明](https://github.com/Ethereal-Space-one/taleprism/releases/tag/v0.9.6)　·　[English](README.en.md)
+[当前发布说明](https://github.com/Ethereal-Space-one/taleprism/releases/tag/v0.9.6)

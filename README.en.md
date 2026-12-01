@@ -1,5 +1,7 @@
 # ![Taleprism](docs/media/taleprism-chibi-title.webp)
 
+[简体中文](README.md) · **English**
+
 **Keep every word of the novel. Let pictures and sound arrive at the passage where they belong.**
 
 [**Read Chibi online →**](https://ethereal-space-one.github.io/taleprism/) · [**Bring your own novel →**](#start-with-one-chapter)
@@ -42,6 +44,10 @@ The starter isn't a plugin and doesn't require a Taleprism key. External service
 
 [Workbench: take your own first chapter to an offline reader](docs/FIRST-CHAPTER.md#in-english) (for builds with passage proofing).
 
+## Not every picture needs to move
+
+Review each finished illustration at its source passage. Stillness is a valid choice. As a final, optional step, an agent can propose a sound, an image treatment, or a way to reveal text. Only the author's choices enter the book, and the standalone reader never calls AI. Share a reader ZIP and keep the editable project as a separate backup.
+
 ## Open a finished work, or make your own
 
 The [**Chibi bundle**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-chibi-work.zip) shows how to stage an ensemble and reveal a battle. The [**Last Light bundle**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-last-light-work.zip) gives you a guided three-shot exercise in character, camera, and prop continuity. Each comes in one ZIP: open `Reader/index.html` to read or import the included `Project.zip` into the workbench to edit. *The Door Left Open* and *The Margin* are reader-only.
@@ -50,8 +56,4 @@ To install the local workbench, extract the [workbench source package](https://g
 
 **[Works and downloads](docs/DOWNLOADS.md#works-and-downloads)** · [Workbench setup (Chinese)](docs/快速上手.md)
 
-## Not every picture needs to move
-
-Review each finished illustration at its source passage. Stillness is a valid choice. As a final, optional step, an agent can propose a sound, an image treatment, or a way to reveal text. Only the author's choices enter the book, and the standalone reader never calls AI. Share a reader ZIP and keep the editable project as a separate backup.
-
-[Current release notes](https://github.com/Ethereal-Space-one/taleprism/releases/tag/v0.9.6) · [中文](README.md)
+[Current release notes](https://github.com/Ethereal-Space-one/taleprism/releases/tag/v0.9.6)
