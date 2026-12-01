@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The workbench now reads back the actual offline Reader ZIP before offering a download. Its local receipt verifies original bytes, paragraph text and anchors, adopted image/audio files, and lists illustration decisions. Deliberate stills are valid; absent decisions warn rather than blocking draft exports. This does not replace playback or human sign-off, alter existing books, or publish private screening notes.
+
 ## 0.9.6 · Start with the chapter you want
 
 - First-time authors choose illustrations, narration, ambience, any combination, or none. Choices guide the editor, not the export, and never adopt media automatically.
