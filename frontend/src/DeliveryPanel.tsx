@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, type Job } from './api'
+import { ReaderHealth } from './ReaderHealth'
 import { PlateScreening, usePlateScreening } from './PlateScreening'
 
 type Mode = 'text' | 'review' | 'speech' | 'visual' | 'delivery' | 'reader' | 'production'
@@ -209,6 +210,7 @@ export function DeliveryPanel({
               <p className="asset-helper">
                 下载解压后，按包内 README 启动；随包提供文件完整性检查器和素材来源说明。
               </p>
+              {forReader && <ReaderHealth result={result} />}
               {result.archive_sha256 && (
                 <details className="integrity">
                   <summary>压缩包完整性指纹</summary>

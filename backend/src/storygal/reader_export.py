@@ -6,9 +6,11 @@ import zipfile
 
 from .exporter import assert_versions, copy_verified, include_project_license, published_fields
 from .llm import api_key
+from .plate_screening_api import read_row as read_screening
 from .portable_reader import TEMPLATE, embed_story
 from .production import Production
 from .reader import REPO
+from .reader_health import inspect_export
 
 
 def file_hash(path):
@@ -80,6 +82,7 @@ def export_reader(reader, pid, jid):
     }
     # An explicit null is important: unlike an absent motion key it cannot
     # trigger a legacy sample effect. Leave the editable configuration intact.
+    author_plates = content["config"].get("illustrations", [])
     if "illustrations" in content["config"]:
         plates = []
         for plate in content["config"]["illustrations"]:
@@ -307,7 +310,17 @@ def export_reader(reader, pid, jid):
                         z.writestr(info, p.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
                     else:
                         z.write(p, p.relative_to(staging))
+        # Read what the recipient actually gets, not only the staging directory.
+        with store.db() as db:
+            saved_sheet = read_screening(db, pid) if author_plates else None
         with zipfile.ZipFile(zip_staging) as z:
+            health = inspect_export(
+                z,
+                content,
+                store.get(pid),
+                author_plates,
+                json.loads(saved_sheet[1]) if saved_sheet else None,
+            )
             if z.testzip() is not None or set(z.namelist()) != set(inventory["files"]) | {
                 "storygal-delivery.json"
             }:
@@ -327,6 +340,7 @@ def export_reader(reader, pid, jid):
             "file_count": len(inventory["files"]),
             "play_url": f"/play/{pid}/{jid}/index.html",
             "download_url": f"/api/projects/{pid}/exports/{jid}/download",
+            "reader_health": health,
             "checks": {
                 "source": True,
                 "paragraph_text": True,
