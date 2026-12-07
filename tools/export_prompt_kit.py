@@ -15,6 +15,21 @@ def outputs():
     result = {}
     for stage in lib["stages"]:
         variables = {name: "{{" + name + "}}" for name in stage["inputs"]}
+        worked = render(stage["id"], stage["example_inputs"])
+        example = ["```text", worked, "```"]
+        if stage["id"] == "03-shot-plan":
+            name = "examples/03-shot-plan-last-light.txt"
+            result["prompts/" + name] = worked + "\n"
+            example = [
+                f"[打开完整可复制示例 / Copy the full worked prompt]({name})",
+                "",
+                "规则与上面的模板相同；以下是本例填入的数据。仅复制这些数据不会包含指令。",
+                "The example uses the template above. These are its inputs, not a standalone prompt.",
+                "",
+                "```json",
+                json.dumps(stage["example_inputs"], ensure_ascii=False, indent=2),
+                "```",
+            ]
         result["prompts/" + stage["id"] + ".md"] = "\n".join(
             [
                 "# " + stage["title"],
@@ -39,9 +54,7 @@ def outputs():
                 "",
                 "Use alongside [the tutorial](../examples/last-light/README.md). Example text contains artistic choices; keep the original novel unchanged.",
                 "",
-                "```text",
-                render(stage["id"], stage["example_inputs"]),
-                "```",
+                *example,
                 "",
                 "## 预期结果 / Expected result",
                 "",

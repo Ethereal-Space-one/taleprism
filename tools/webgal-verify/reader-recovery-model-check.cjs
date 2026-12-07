@@ -70,6 +70,50 @@ try {
   assert.equal(migrated.resume.imageOffset, 0.62);
   assert.equal(migrated.marks.length, 1);
   assert.equal(migrated.preferences.size, 25);
+  // An accepted mark must survive reopening even when the collection crosses 300.
+  for (const count of [299, 300, 301, 302]) {
+    const marks = Array.from({ length: count }, (_, i) => ({
+      id: String(i),
+      text: "原文" + i,
+      position: { byte: 0, offset: 0 },
+      ...(i % 2 ? { ranges: [{ start: 0, end: 3 }] } : {}),
+    }));
+    const restored = m.readRecord(data, JSON.stringify({ version: 2, marks }));
+    assert.deepEqual(
+      restored.marks.map((x) => x.id),
+      marks.map((x) => x.id),
+    );
+    assert.deepEqual(restored.marks.at(-1), marks.at(-1));
+  }
+  const incoming = m.readRecord(
+    data,
+    JSON.stringify({
+      version: 2,
+      resume: { byte: 0, offset: 0 },
+      furthest: blocks[1].byte_start,
+    }),
+  );
+  const navBefore = {
+    view: old,
+    resume: old,
+    furthest: blocks[2].byte_start,
+    visits: [old],
+  };
+  const adopted = m.navigationReducer(navBefore, {
+    type: "adopt",
+    record: incoming,
+  });
+  assert.deepEqual(adopted, {
+    view: incoming.resume,
+    resume: incoming.resume,
+    furthest: blocks[1].byte_start,
+    visits: [],
+  });
+  assert.equal(
+    m.navigationReducer(adopted, { type: "restart", position: incoming.resume })
+      .furthest,
+    0,
+  );
   const positions = require(path.join(temp, "reader/position.js"));
   // Exercise the DOM Range API, not a JS substring stand-in. Ranges may be set
   // programmatically between UTF-16 halves even when the caret UI avoids this.

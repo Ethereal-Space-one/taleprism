@@ -16,7 +16,7 @@ function passed(job) {
   assert.equal(job.status, 0, job.stderr + job.stdout)
 }
 // Mirror a host mounting the whole extracted folder below an arbitrary prefix.
-async function checkHosted(browser, expected) {
+async function checkHosted(browser, expected, reader) {
   const allowed = JSON.parse(fs.readFileSync(path.join(output, 'storygal-delivery.json'))).files
   const prefix = '/library/example/'
   const files = []
@@ -64,12 +64,79 @@ async function checkHosted(browser, expected) {
       expected,
     )
     assert.ok(files.includes('assets/reader.js') && !files.includes('reader.json'))
+    await checkMarkRecovery(page, reader)
     assert.deepEqual(unexpected, [])
   } finally {
     await context.close()
     await new Promise((resolve) => server.close(resolve))
   }
 }
+// An actual second window writes the edition record. Adopt its earlier resume
+// position without dropping its later high-water mark, then exercise quota + retry.
+async function checkMarkRecovery(page, reader) {
+  await page.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('storygal-reader:')))
+  const [peer] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.evaluate(() => { window.open('about:blank') }),
+  ])
+  try {
+    const head = reader.blocks[0].byte_start, furthest = reader.blocks.at(-1).byte_start
+    const key = await peer.evaluate(({ head, furthest }) => {
+      const key = Object.keys(localStorage).find(k => k.startsWith('storygal-reader:'))
+      const r = JSON.parse(localStorage.getItem(key))
+      r.resume = { byte: head, offset: 0 }
+      r.furthest = furthest
+      r.marks = Array.from({ length: 301 }, (_, i) => ({
+        id: String(i), text: '存量 ' + i, position: r.resume,
+      }))
+      localStorage.setItem(key, JSON.stringify(r))
+      return key
+    }, { head, furthest })
+    await page.getByRole('button', { name: '采用记录' }).click()
+    // Force the read/excerpt path, not a synthetic call to the model.
+    const selectedText = await page.locator('p.reader-paragraph-text [data-source-start]').first().evaluate(el => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const sel = window.getSelection()
+      sel.removeAllRanges()
+      sel.addRange(range)
+      el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+      return sel.toString()
+    })
+    assert.ok(selectedText)
+    await page.evaluate(() => {
+      const original = Storage.prototype.setItem
+      window.restoreMarkWrites = () => { Storage.prototype.setItem = original }
+      Storage.prototype.setItem = function(k, v) {
+        if (k.startsWith('storygal-reader:')) throw new DOMException('QA quota', 'QuotaExceededError')
+        return original.call(this, k, v)
+      }
+    })
+    const save = page.getByRole('button', { name: '保存原文摘录' })
+    await save.click()
+    await page.getByText('本机存储不可用，本次阅读记录暂不能保存。').waitFor()
+    assert.equal(await page.evaluate(k => JSON.parse(localStorage[k]).marks.length, key), 301)
+    assert.equal(await save.isVisible(), true, 'failed selection is still retryable')
+    await page.evaluate(() => window.restoreMarkWrites())
+    await save.click()
+    await page.getByText('原文摘录已保存。').waitFor()
+    const stored = await page.evaluate(k => JSON.parse(localStorage[k]), key)
+    assert.equal(stored.marks.length, 302)
+    assert.deepEqual(stored.marks.slice(0, 301).map(m => m.id), Array.from({ length: 301 }, (_, i) => String(i)))
+    assert.equal(stored.marks[301].text, selectedText)
+    assert.equal(stored.resume.byte, head)
+    assert.equal(stored.furthest, furthest)
+    await page.reload()
+    await page.getByRole('button', { name: /^(开始|继续)阅读/ }).click()
+    const tools = page.getByRole('button', { name: '工具', exact: true })
+    if (await tools.isVisible()) await tools.click()
+    await page.getByRole('button', { name: /^(收藏|书签)$/ }).click()
+    assert.equal(await page.locator('.reader-mark').count(), 302)
+  } finally {
+    await peer.close()
+  }
+}
+
 async function main() {
   passed(check(path.join(__dirname, 'portable-reader-fixture.py'), output))
   const verify = () => check('-I', '-B', path.join(output, 'verify_package.py'), output)
@@ -266,7 +333,7 @@ async function main() {
     await broken.locator('.reader-plate-art img').evaluate((i) => i.decode())
     assert.deepEqual(network, [])
     assert.deepEqual(errors, [])
-    await checkHosted(browser, text)
+    await checkHosted(browser, text, reader)
     console.log(
       JSON.stringify({
         passed: true,

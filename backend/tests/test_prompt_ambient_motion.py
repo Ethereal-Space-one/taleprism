@@ -117,3 +117,13 @@ def test_generated_prompt_exports_match_canonical_library():
             assert (ROOT / name).read_text() == content, name
     finally:
         sys.path.pop(0)
+
+def test_shot_plan_link_is_a_complete_offline_example():
+    from storygal.prompts import library, render
+
+    stage = next(s for s in library()["stages"] if s["id"] == "03-shot-plan")
+    guide = (ROOT / "prompts/03-shot-plan.md").read_text()
+    link = "examples/03-shot-plan-last-light.txt"
+    assert guide.count("The following JSON is task data") == 1
+    assert f"]({link})" in guide
+    assert (ROOT / "prompts" / link).read_text() == render(stage["id"], stage["example_inputs"]) + "\n"

@@ -101,6 +101,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           uv run --project backend --frozen python tools/check_edition_semantics.py --frozen-books .release/frozen --report .release/edition-acceptance.json
+          CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" node tools/webgal-verify/portable-reader-check.cjs
           CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/webgal-verify/reader-echo-check.cjs
           TALEPRISM_CHROMIUM="$(command -v google-chrome || command -v chromium)" node tools/webgal-verify/plate-screening-workbench.cjs
           uv run --project backend --frozen python tools/check_plate_studies.py --output .release/frozen --report .release/plate-screening-acceptance.json
