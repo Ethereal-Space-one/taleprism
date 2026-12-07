@@ -528,17 +528,26 @@ export function ReaderView({
     return groups
   }, [])
 
-  const persist = useCallback(() => {
-    if (conflict.current) return
-    try {
-      const value = { ...record.current, updated: Date.now() }
-      localStorage.setItem(storageKey, JSON.stringify(value))
-      record.current.updated = value.updated
-      setStorageError(false)
-    } catch {
-      setStorageError(true)
-    }
-  }, [storageKey])
+  const lastSaved = useRef<string | null>(null)
+  const persist = useCallback(
+    (snapshot = record.current) => {
+      if (conflict.current) return false
+      try {
+        const signature = JSON.stringify({ ...snapshot, updated: 0 })
+        if (signature === lastSaved.current) return true
+        const value = { ...snapshot, updated: Date.now() }
+        localStorage.setItem(storageKey, JSON.stringify(value))
+        record.current = value
+        lastSaved.current = signature
+        setStorageError(false)
+        return true
+      } catch {
+        setStorageError(true)
+        return false
+      }
+    },
+    [storageKey],
+  )
   useEffect(() => {
     if (!notice) return
     const id = setTimeout(() => setNotice(''), 2400)
@@ -936,6 +945,13 @@ export function ReaderView({
     })
   }
 
+  function saveMarks(next: Mark[]) {
+    const { resume, furthest } = navRef.current
+    if (!persist({ ...record.current, resume, furthest, marks: next })) return false
+    setMarks(next)
+    return true
+  }
+
   function bookmark() {
     captureCurrent()
     const position = navRef.current.view
@@ -943,21 +959,24 @@ export function ReaderView({
       setNotice('这里已经有书签。')
       return
     }
-    setMarks((v) => [
-      ...v,
-      {
-        id: crypto.randomUUID(),
-        position,
-        text: position.plate
-          ? `${plates.find((p) => p.id === position.plate)?.title || '插图'} · 图内 ${Math.round((position.imageOffset || 0) * 100)}%`
-          : quoteAt(data, position.byte),
-      },
-    ])
+    if (
+      !saveMarks([
+        ...record.current.marks,
+        {
+          id: crypto.randomUUID(),
+          position,
+          text: position.plate
+            ? `${plates.find((p) => p.id === position.plate)?.title || '插图'} · 图内 ${Math.round((position.imageOffset || 0) * 100)}%`
+            : quoteAt(data, position.byte),
+        },
+      ])
+    )
+      return
     setNotice('书签已保存。')
   }
   function excerpt() {
     if (!selection) return
-    setMarks((v) => [...v, { id: crypto.randomUUID(), ...selection }])
+    if (!saveMarks([...record.current.marks, { id: crypto.randomUUID(), ...selection }])) return
     setSelection(null)
     window.getSelection()?.removeAllRanges()
     setNotice('原文摘录已保存。')
@@ -1596,7 +1615,9 @@ export function ReaderView({
                   cues.invalidate()
                   conflict.current = false
                   setExternalRecord(null)
-                  navigate({ type: 'restart', position: r.resume })
+                  lastSaved.current = JSON.stringify({ ...r, updated: 0 })
+                  setStorageError(false)
+                  navigate({ type: 'adopt', record: r })
                   setPreferences(r.preferences)
                   setMarks(r.marks)
                   setCompleted(r.completed)
@@ -1610,6 +1631,7 @@ export function ReaderView({
                 onClick={() => {
                   conflict.current = false
                   setExternalRecord(null)
+                  lastSaved.current = null
                   persist()
                 }}
               >
@@ -1893,7 +1915,7 @@ export function ReaderView({
                     {m.text}
                   </button>
                   <button
-                    onClick={() => setMarks((v) => v.filter((i) => i.id !== m.id))}
+                    onClick={() => saveMarks(record.current.marks.filter((i) => i.id !== m.id))}
                     aria-label={`删除${m.ranges ? '摘录' : '书签'}`}
                   >
                     删除

@@ -81,6 +81,7 @@ export type NavigationAction =
   | { type: 'scroll'; position: Position }
   | { type: 'visit'; position: Position }
   | { type: 'restore'; position: Position; visits: Position[] }
+  | { type: 'adopt'; record: Pick<RecordData, 'resume' | 'furthest'> }
   | { type: 'continue' }
   | { type: 'restart'; position: Position }
 export function navigationReducer(s: Navigation, a: NavigationAction): Navigation {
@@ -93,6 +94,13 @@ export function navigationReducer(s: Navigation, a: NavigationAction): Navigatio
     }
   if (a.type === 'visit') return { ...s, view: a.position, visits: [...s.visits, s.view] }
   if (a.type === 'restore') return { ...s, view: a.position, visits: a.visits }
+  if (a.type === 'adopt')
+    return {
+      view: a.record.resume,
+      resume: a.record.resume,
+      furthest: a.record.furthest,
+      visits: [],
+    }
   if (a.type === 'continue')
     return { ...s, resume: s.view, furthest: Math.max(s.furthest, s.view.byte), visits: [] }
   return { view: a.position, resume: a.position, furthest: a.position.byte, visits: [] }
@@ -177,7 +185,6 @@ export function readRecord(data: ReaderContent, raw: string | null): RecordData 
     marks: Array.isArray(r.marks)
       ? r.marks
           .filter((m: any) => m && typeof m.id === 'string' && typeof m.text === 'string')
-          .slice(0, 300)
           .map((m: Mark) => {
             const position = validPosition(data, m.position)
             // Old ordinary bookmarks could store a clipped surrogate. Regenerate only

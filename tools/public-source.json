@@ -300,6 +300,7 @@
   "prompts/README.md",
   "prompts/RULES.md",
   "prompts/START-HERE.md",
+  "prompts/examples/03-shot-plan-last-light.txt",
   "prompts/manifest.json",
   "prompts/optional-ambient-motion.md",
   "prompts/paired-shot-continuity-worksheet.json",
