@@ -44,7 +44,9 @@ Chibi’s map, factions and events unfold with the prose. Going back hides later
 
 ## From the plan to a book you can share
 
-The Markdown plan is an author’s note, not an importable project. When you want to make the book, install the [local workbench (Chinese setup guide)](docs/快速上手.md). Choose **用自己的图文开始** (“Start with your own text and image”), import the source, then choose illustration, narration, ambience or none. Place the media you adopt and **read in from one paragraph earlier**. Check the image, caption, alt text and sound for details the reader shouldn’t know yet.
+The Markdown plan is an author’s note, not an importable project. To make the book, extract the [workbench source ZIP](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-workbench-source.zip), open its `taleprism/` directory containing `start.sh` and run `./start.sh`. First setup needs a connection, Python 3.11+, uv, Node.js 22.12+ and npm. Use `./run.sh` for later sessions. [Setup details (Chinese)](docs/快速上手.md).
+
+Choose **用自己的图文开始** (“Start with your own text and image”), import the source, then choose illustration, narration, ambience or none. Place the media you adopt and **read in from one paragraph earlier**. Check the image, caption, alt text and sound for details the reader shouldn’t know yet.
 
 Send the **whole standalone reader ZIP**. The recipient extracts it and opens `index.html`; reading works offline and does not call AI. **Keep the editable project ZIP as your private backup**, not as the reader download. [First chapter to offline reader: full walkthrough](docs/FIRST-CHAPTER.md#in-english)
 
