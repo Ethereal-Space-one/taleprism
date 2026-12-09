@@ -2,15 +2,17 @@
 
 **简体中文** · [English](README.en.md)
 
-**以原文为底，让插图、声景与图解随叙事展开。**
+**以原文为底，让插图、声景与图解随叙事展开。** Taleprism 可以把一章小说做成离线读本。哪一段值得配图，哪一句之后才能响起风声，都由作者决定。
 
-[**在线读《赤壁》 →**](https://ethereal-space-one.github.io/taleprism/)　·　[**用自己的小说开始 →**](#用自己的小说先做一页)
+[**在线读《赤壁》 →**](https://ethereal-space-one.github.io/taleprism/)　不用安装。准备创作，可以直接跳到[用自己的小说做一页](#用自己的小说先做一页)。
 
 ![《赤壁》读本原封面：暮色江岸，人物望向江面](docs/media/chibi-cover.webp)
 
 *《赤壁》 · 实际读本封面*
 
 ## 一处画面，一处声音
+
+在《赤壁》里查找 `旗旛轉動`，点段末的「听此处声景 · 风声」。这一阵合成风声属于这段文字，不是整章的背景乐。「风先入帐」的静图要稍后才出现。正常向前读会触发自动演绎；跳读不会把错过的声音一齐补播。
 
 <table>
 <tr>
@@ -27,33 +29,29 @@
 </tr>
 </table>
 
-《赤壁》的战区地图、阵营关系和事件脉络随正文展开，回读时也收起后文的结果。想直接体验声景，打开《赤壁》搜 `旗旛轉動`，点该段末的「听此处声景 · 风声」。这是一处合成风声，不是整章背景乐；正常向前阅读才会触发自动演绎。「风先入帐」是随后出场的静图，不把声音冒充动画。
-
-[《留门》只读示例](docs/DOWNLOADS.md#仅试读--reader-only)把雨线留在图的右侧湿路，干门槛和靴子不动。你也可以用「安静阅读」手动体验，或随时暂停、静音；开启系统「减少动态效果」时，插图保持静止。
+《赤壁》的战区地图、阵营和事件随正文展开，回读会收起后文的结果。[《留门》只读示例](docs/DOWNLOADS.md#仅试读--reader-only)里，雨线只落在右侧湿路上。读者可以选「安静阅读」、暂停或静音；开启系统「减少动态效果」，插图保持静止。
 
 ## 用自己的小说，先做一页
 
-1. **只下一包。** [下载 AI 创作入门包](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-agent-starter.zip)，解压后在含 `prompts/` 的目录放入一章原文，例如 `chapter.txt`。用 Codex 或 Claude Code 打开这个目录；只能上传附件时，交给它原文和下面两份模板即可。
-2. **先让 Agent 给一页镜头方案，不急着生图。** 把这句话交给它：
+1. **准备一章。** 下载并解压 [AI 创作入门包](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-agent-starter.zip)，把有权使用的 UTF-8 文本 `chapter.txt` 放在 `prompts/` **旁边**，用 Codex 或 Claude Code 打开这个目录。不用先安装制作台，也不需要 Taleprism 密钥。
+2. **把这句话交给 Agent：**
 
-   > 用 Taleprism 处理这一章。先读 `prompts/01-source.md`、`prompts/03-shot-plan.md` 和 `chapter.txt`，或对应附件。原文一个字不改，最多选三处适合插图的段落，没有合适的就留白。每处列出落点和逐字原句：现在能看见或听见什么？还不能揭示什么，要等到哪一句？续图注明上一幅选定的图、保持什么、这次为何改变；推断另列。输出 Markdown，等我确认再生图。
+   > 先读 chapter.txt、prompts/01-source.md 和 prompts/03-shot-plan.md。不改原文，不生图。选最多三处值得配图的段落，不适合就留白。每处抄出逐字原句，说明图放在哪里、此刻能揭示什么、哪些信息要留到后文。若是续图，注明沿用哪一幅、保留什么、为何改变。推断另列。先给我一页 Markdown 镜头方案，等我确认。
 
-3. **确认后再成书。** 用你选的图片工具出图。要分享成品时才打开制作台，把原 TXT 和成图放到对应段落，从上一段读过落点，连图注、替代文字和声音一起检查。把定稿读本给读者，防剧透笔记留给作者，不放进读本。
+3. **检查第一份结果。** 拿方案中的一句回原文定位。假如这一段只写车铃声，画面或图注就不该先告诉读者骑车人是谁。你选定镜头之后，再用自己的工具生图；整章只保留文字也可以。只有聊天框，没有本地文件访问？[见附件与纯文字手顺](prompts/START-HERE.md#中文手顺)。
 
-入门包不是插件，也不需要 Taleprism 密钥。图片、配音或模型服务由你自己选择。[更完整的 Agent 手顺](prompts/START-HERE.md#中文手顺)
+<a id="不必让每幅画都动"></a>
 
-[制作台：从自己的第一章到朋友断网也能打开的读本](docs/FIRST-CHAPTER.md)（包含段落试演的版本）。
+## 从一页方案到可分享的读本
 
-## 不必让每幅画都动
+镜头方案是作者的工作笔记，不是可以直接导入制作台的工程。想成书时，安装[本地制作台](docs/快速上手.md)。在「用自己的图文开始」导入原文，按需选插图、朗读、声景，或全不选。把已采用的素材放到对应段落，**从上一段读过来**，一起核对画面、图注、替代文字与声音有没有提前透露后文。
 
-每张成图都对照原句审查，留静也是决定。收尾时可让 AI 在声音、影像或呈现方式上再提一个点子；「都不加」也算完成。只有作者采用的安排会进入读本，读者阅读时不会调用 AI。分享用读本，继续制作请另存可编辑工程。
+把**整个独立阅读器 ZIP** 发给读者；对方完整解压后打开 `index.html`，无需联网，也不会调用 AI。**可编辑工程 ZIP 自己留作备份**，不要把私人参考图和防剧透笔记当读本发出去。[从第一章到离线读本的完整步骤](docs/FIRST-CHAPTER.md)
 
-## 拆开一部成品，或者做自己的
+<a id="拆开一部成品或者做自己的"></a>
 
-[**《赤壁》作品包**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-chibi-work.zip)适合看群像、战局和章节编排；[**《末班灯》作品包**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-last-light-work.zip)适合跟着三镜头练习人物、机位和道具连续性。两部作品各一个 ZIP：解压后打开 `Reader/index.html` 试读，或把同包的 `Project.zip` 导入制作台继续做。《留门》《留白处》是只读示例。
+## 作品、下载与版本
 
-想装本地制作台，下载[制作台源码包](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-workbench-source.zip)，解压后进入含 `start.sh` 的 `taleprism/` 目录，运行 `./start.sh`（需 Python 3.11+、uv、Node.js 22.12+ 和 npm，首次安装需联网）。之后运行 `./run.sh`，macOS 也可以双击「打开Taleprism.command」。
+想拆开一部成品？[《赤壁》作品包](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-chibi-work.zip)适合看群像与战局，[《末班灯》作品包](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-last-light-work.zip)适合练习三镜头的人物、机位和道具连续性。**每部只需一包**：解压后打开 `Reader/index.html` 试读，要编辑则把同包的 `Project.zip` 导入制作台，不要导入外层 ZIP。《留门》和《留白处》只提供读本。
 
-**[所有作品与下载](docs/DOWNLOADS.md)**　·　[制作台安装与详细手顺](docs/快速上手.md)
-
-[当前发布说明](https://github.com/Ethereal-Space-one/taleprism/releases/tag/v0.9.6)
+[v0.9.6 发布说明](https://github.com/Ethereal-Space-one/taleprism/releases/tag/v0.9.6) · [作品与下载清单](docs/DOWNLOADS.md)。这一版改进的是创作流程，没有重制已有作品，也没有替换在线《赤壁》。
