@@ -2,15 +2,17 @@
 
 [简体中文](README.md) · **English**
 
-**Keep every word of the novel. Let pictures and sound arrive at the passage where they belong.**
+**Taleprism turns a chapter into an illustrated, offline edition without rewriting the prose.** The author decides which passage needs a picture and which line the reader must reach before a sound can play.
 
-[**Read Chibi online →**](https://ethereal-space-one.github.io/taleprism/) · [**Bring your own novel →**](#start-with-one-chapter)
+[**Read Chibi (Red Cliffs) online →**](https://ethereal-space-one.github.io/taleprism/) No installation needed. Here to make your own? [Start with one chapter](#start-with-one-chapter).
 
 ![Chibi’s original cover: two figures look out across the river at dusk](docs/media/chibi-cover.webp)
 
 *Chibi (Red Cliffs) · The actual reader cover*
 
 ## One image, one sound
+
+In *Chibi*, search for `旗旛轉動` and choose **听此处声景 · 风声** at the end of the passage. The synthesized wind belongs to that line, not the whole chapter. The still frame of the tent appears a little later. Reading forward can trigger cues automatically; jumping ahead does not play all the cues you skipped.
 
 <table>
 <tr>
@@ -27,33 +29,31 @@ The boots stay still. Rain and a passing car belong to one passage.
 </tr>
 </table>
 
-Chibi reveals its map, factions, and causes at the point you reach in the story. Going back hides later outcomes again. To hear the wind, search for `旗旛轉動` and choose **听此处声景 · 风声** at the end of the passage. It is one synthesized sound cue, not a chapter-long soundtrack. Automatic cues occur during forward reading, not as catch-up playback after search. The still illustration appears a little later; the sound does not animate it.
-
-In the [reader-only edition of *The Door Left Open*](docs/DOWNLOADS.md#仅试读--reader-only), only the wet road on the right moves. The dry threshold and the boots do not. Readers can choose quiet reading, pause automatic cues, mute sound, or use their system's reduced-motion setting.
+Chibi’s map, factions and events unfold with the prose. Going back hides later outcomes again. In the [reader-only edition of *The Door Left Open*](docs/DOWNLOADS.md#仅试读--reader-only), only the wet road on the right moves. Readers can choose quiet reading, pause, mute sound or use the system’s reduced-motion setting to keep illustrations still.
 
 ## Start with one chapter
 
-1. **Download one package.** Get the [AI Author Starter](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-agent-starter.zip), extract it, and add a chapter such as `chapter.txt` beside `prompts/`. Open the folder in Codex or Claude Code. In an upload-only chat, attach the chapter and the two templates below.
-2. **Ask for a brief, not finished images.** Send this to your agent:
+1. **Bring a chapter you have the right to use.** Extract the [AI Author Starter](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-agent-starter.zip). Save the UTF-8 text as `chapter.txt` **next to** the `prompts/` folder and open that directory in Codex or Claude Code. No workbench installation or Taleprism key is needed yet.
+2. **Give your agent this prompt:**
 
-   > Use Taleprism for this chapter. Read `prompts/01-source.md`, `prompts/03-shot-plan.md`, and `chapter.txt`, or the matching attachments. Keep the source unchanged. Pick up to three places where an illustration would help; leave a slot empty if none fits. For each, give the placement and exact quote: what can be seen or heard now, and which later line permits the detail you are withholding? For a continuation, name the last selected frame, what stays and why anything changes. Separate inference from fact. Return Markdown and stop for my review before generating images.
+   > Read chapter.txt, prompts/01-source.md and prompts/03-shot-plan.md. Keep the source unchanged and do not generate images. Pick up to three places where a picture would help; none is fine. For each, quote the exact line, place the picture and say what it may reveal now and what must wait. For a continuation, name the chosen reference frame, what stays and why anything changes. Separate inference from fact. Give me a one-page Markdown shot plan and wait for my review.
 
-3. **Make an edition when you’re ready.** Use your chosen image tool after reviewing the brief. To share a book, bring the original TXT and approved art into the workbench, place images at their passages, and read in from a paragraph earlier. Check the caption, alt text and sound there too. Share the finished reader, not your private spoiler notes.
+3. **Check the first result.** Find one quoted line in your original. If all the reader has heard is a bicycle bell, neither the picture nor its caption should identify the rider yet. Generate art with your chosen tools only after you select a moment. A text-only chapter is also a finished choice. [Use the attachment or text-only walkthrough](prompts/START-HERE.md#english-walkthrough) if your agent cannot open a local folder.
 
-The starter isn't a plugin and doesn't require a Taleprism key. External services are your choice. [Full agent walkthrough](prompts/START-HERE.md#english-walkthrough)
+<a id="not-every-picture-needs-to-move"></a>
 
-[Workbench: take your own first chapter to an offline reader](docs/FIRST-CHAPTER.md#in-english) (for builds with passage proofing).
+## From the plan to a book you can share
 
-## Not every picture needs to move
+The Markdown plan is an author’s note, not an importable project. To make the book, extract the [workbench source ZIP](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-workbench-source.zip), open its `taleprism/` directory containing `start.sh` and run `./start.sh`. First setup needs a connection, Python 3.11+, uv, Node.js 22.12+ and npm. Use `./run.sh` for later sessions. [Setup details (Chinese)](docs/快速上手.md).
 
-Review each finished illustration at its source passage. Stillness is a valid choice. As a final, optional step, an agent can propose a sound, an image treatment, or a way to reveal text. Only the author's choices enter the book, and the standalone reader never calls AI. Share a reader ZIP and keep the editable project as a separate backup.
+Choose **用自己的图文开始** (“Start with your own text and image”), import the source, then choose illustration, narration, ambience or none. Place the media you adopt and **read in from one paragraph earlier**. Check the image, caption, alt text and sound for details the reader shouldn’t know yet.
 
-## Open a finished work, or make your own
+Send the **whole standalone reader ZIP**. The recipient extracts it and opens `index.html`; reading works offline and does not call AI. **Keep the editable project ZIP as your private backup**, not as the reader download. [First chapter to offline reader: full walkthrough](docs/FIRST-CHAPTER.md#in-english)
 
-The [**Chibi bundle**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-chibi-work.zip) shows how to stage an ensemble and reveal a battle. The [**Last Light bundle**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-last-light-work.zip) gives you a guided three-shot exercise in character, camera, and prop continuity. Each comes in one ZIP: open `Reader/index.html` to read or import the included `Project.zip` into the workbench to edit. *The Door Left Open* and *The Margin* are reader-only.
+<a id="open-a-finished-work-or-make-your-own"></a>
 
-To install the local workbench, extract the [workbench source package](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-workbench-source.zip), open the `taleprism/` folder containing `start.sh`, and run `./start.sh` (Python 3.11+, uv, Node.js 22.12+, npm; first setup needs a connection). Later, use `./run.sh`. On macOS, you can also open **打开Taleprism.command**.
+## Works, downloads and releases
 
-**[Works and downloads](docs/DOWNLOADS.md#works-and-downloads)** · [Workbench setup (Chinese)](docs/快速上手.md)
+Open the [Chibi bundle](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-chibi-work.zip) to see how an ensemble and a battle unfold, or the [Last Light bundle](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-last-light-work.zip) to study character, camera and prop continuity across three shots. **One ZIP per work:** extract it and open `Reader/index.html` to read; to edit, import the enclosed `Project.zip`, not the outer archive. *The Door Left Open* and *The Margin* are reader-only.
 
-[Current release notes](https://github.com/Ethereal-Space-one/taleprism/releases/tag/v0.9.6)
+[v0.9.6 release notes](https://github.com/Ethereal-Space-one/taleprism/releases/tag/v0.9.6) · [Works and downloads](docs/DOWNLOADS.md#works-and-downloads). This release changed the authoring workflow; it did not rebuild the existing books or replace the live Chibi edition.
