@@ -644,6 +644,11 @@ export function ReaderPanel({
                     ? '制作状态已变，下方为旧版阅读器。'
                     : '✓ 阅读器已导出，原文与资源检查通过。'}
               </span>
+              {exported.result.copy_notice && (
+                <p className="notice" role="status">
+                  {exported.result.copy_notice}
+                </p>
+              )}
               <div>
                 <a href={exported.result.play_url} target="_blank" rel="noreferrer">
                   打开导出版 ↗

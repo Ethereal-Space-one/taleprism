@@ -1367,6 +1367,20 @@
 .reader-notice button {
   pointer-events: auto;
 }
+.reader-dialog > .reader-notice {
+  position: static;
+  transform: none;
+  pointer-events: auto;
+  max-width: none;
+  max-height: 40dvh;
+  overflow-y: auto;
+  flex-shrink: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--reader-rule);
+}
+.reader-dialog > .reader-notice > span {
+  min-width: min(100%, 200px);
+}
 @media (max-width: 600px) {
   .reader-tool-pill {
     gap: 2px;

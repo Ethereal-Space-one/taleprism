@@ -228,7 +228,7 @@ export function ReaderView({
   const [started, setStarted] = useState(false),
     [panel, setPanel] = useState<Panel>(null),
     [notice, setNotice] = useState(''),
-    [storageError, setStorageError] = useState(false)
+    [storageError, setStorageError] = useState('')
   const [externalRecord, setExternalRecord] = useState<string | null>(null),
     conflict = useRef(false)
   // A tiny unchaptered work ends on its own last line, not a progress dashboard.
@@ -323,6 +323,7 @@ export function ReaderView({
     visits: [] as Position[],
     sound: null as AudioPoint,
   })
+  const adoptedFromMarks = useRef(false)
   const layoutLocked = useRef(false)
   const freeze = useRef(0),
     raf = useRef(0),
@@ -530,7 +531,7 @@ export function ReaderView({
 
   const lastSaved = useRef<string | null>(null)
   const persist = useCallback(
-    (snapshot = record.current) => {
+    (snapshot = record.current, failure = '本机存储不可用，本次阅读记录暂不能保存。') => {
       if (conflict.current) return false
       try {
         const signature = JSON.stringify({ ...snapshot, updated: 0 })
@@ -539,10 +540,11 @@ export function ReaderView({
         localStorage.setItem(storageKey, JSON.stringify(value))
         record.current = value
         lastSaved.current = signature
-        setStorageError(false)
+        setStorageError('')
         return true
       } catch {
-        setStorageError(true)
+        setNotice('')
+        setStorageError(failure)
         return false
       }
     },
@@ -562,6 +564,8 @@ export function ReaderView({
     const storage = (event: StorageEvent) => {
       if (event.key === storageKey && event.newValue) {
         conflict.current = true
+        setNotice('')
+        setStorageError('')
         setExternalRecord(event.newValue)
       }
     }
@@ -628,11 +632,18 @@ export function ReaderView({
   useEffect(() => {
     history.replaceState({ storygal: screen.current }, '', location.href)
     const pop = (event: PopStateEvent) => {
-      const s = event.state?.storygal as Screen | undefined
+      let s = event.state?.storygal as Screen | undefined
       if (!s || s.session !== screen.current.session) return
       invalidateCues.current()
       const previous = screen.current
       const dismissing = !!previous.panel && s.depth === previous.depth - 1
+      // The history entry underneath the modal still holds the old window's
+      // position. Dismissing it must not undo a deliberate adoption.
+      if (dismissing && previous.panel === 'marks' && adoptedFromMarks.current) {
+        s = { ...s, view: navRef.current.resume, visits: [], sound: null }
+        history.replaceState({ storygal: s }, '', location.href)
+      }
+      adoptedFromMarks.current = false
       returnOpener.current = dismissing ? panelOpeners.current.get(previous.depth) || null : null
       // Reentering a panel via Forward creates the same focus-return contract.
       if (s.panel && s.depth > previous.depth) panelOpeners.current.set(s.depth, panelOpener())
@@ -734,6 +745,7 @@ export function ReaderView({
   }, [started, locate])
   useEffect(() => {
     const d = dialog.current
+    if (panel !== 'marks') adoptedFromMarks.current = false
     const returning = returnOpener.current
     returnOpener.current = null
     if (panel) {
@@ -945,13 +957,23 @@ export function ReaderView({
     })
   }
 
-  function saveMarks(next: Mark[]) {
+  function saveMarks(next: Mark[], failure?: string) {
     const { resume, furthest } = navRef.current
-    if (!persist({ ...record.current, resume, furthest, marks: next })) return false
+    if (!persist({ ...record.current, resume, furthest, marks: next }, failure)) return false
     setMarks(next)
     return true
   }
 
+  function removeMark(mark: Mark) {
+    const label = mark.ranges ? '摘录' : '书签'
+    if (
+      saveMarks(
+        record.current.marks.filter((item) => item.id !== mark.id),
+        `${label}删除失败，本机存储不可用。记录已保留，请稍后重试。`,
+      )
+    )
+      setNotice(`${label}已删除。`)
+  }
   function bookmark() {
     captureCurrent()
     const position = navRef.current.view
@@ -960,16 +982,19 @@ export function ReaderView({
       return
     }
     if (
-      !saveMarks([
-        ...record.current.marks,
-        {
-          id: crypto.randomUUID(),
-          position,
-          text: position.plate
-            ? `${plates.find((p) => p.id === position.plate)?.title || '插图'} · 图内 ${Math.round((position.imageOffset || 0) * 100)}%`
-            : quoteAt(data, position.byte),
-        },
-      ])
+      !saveMarks(
+        [
+          ...record.current.marks,
+          {
+            id: crypto.randomUUID(),
+            position,
+            text: position.plate
+              ? `${plates.find((p) => p.id === position.plate)?.title || '插图'} · 图内 ${Math.round((position.imageOffset || 0) * 100)}%`
+              : quoteAt(data, position.byte),
+          },
+        ],
+        '书签保存失败，本机存储不可用。请稍后重试。',
+      )
     )
       return
     setNotice('书签已保存。')
@@ -1026,6 +1051,68 @@ export function ReaderView({
       gallery: '本章画卷',
     } as const
   )[panel || 'about']
+  // A modal makes everything outside it inert, including the usual toast.
+  // Keep a single status and one set of conflict controls above the scrolling list.
+  const feedbackText =
+    storageError ||
+    (externalRecord
+      ? '另一窗口保存了阅读记录。选择要保留的记录后，才能更改书签和摘录。'
+      : notice || audio.notice)
+  const feedback = feedbackText && (
+    <div className="reader-notice">
+      <span role="status">{feedbackText}</span>
+      {externalRecord ? (
+        <>
+          <button
+            onClick={() => {
+              const r = readRecord(data, externalRecord)
+              cues.invalidate()
+              conflict.current = false
+              setExternalRecord(null)
+              lastSaved.current = JSON.stringify({ ...r, updated: 0 })
+              setStorageError('')
+              adoptedFromMarks.current = panel === 'marks'
+              // Forward can later reopen this entry. Keep it in step with the
+              // underlying reading view restored when the panel is dismissed.
+              if (adoptedFromMarks.current)
+                commit({ ...screen.current, view: r.resume, visits: [], sound: null }, true)
+              navigate({ type: 'adopt', record: r })
+              setPreferences(r.preferences)
+              setMarks(r.marks)
+              setCompleted(r.completed)
+              locate(r.resume)
+              audio.stop()
+            }}
+          >
+            采用记录
+          </button>
+          <button
+            onClick={() => {
+              conflict.current = false
+              lastSaved.current = null
+              if (persist(record.current, '保留失败，本机存储不可用。请重试或采用另一窗口的记录。'))
+                setExternalRecord(null)
+              else conflict.current = true
+            }}
+          >
+            保留本窗口
+          </button>
+        </>
+      ) : (
+        !storageError && (
+          <button
+            aria-label="关闭提示"
+            onClick={() => {
+              setNotice('')
+              audio.setNotice('')
+            }}
+          >
+            ×
+          </button>
+        )
+      )}
+    </div>
+  )
   return (
     <div
       className={`reader-root ${started ? 'is-reading' : 'is-cover'} ${showArt ? '' : 'stage-collapsed'} ${illustrated ? 'is-illustrated' : ''} ${plates.length ? 'has-plates' : ''}`}
@@ -1598,58 +1685,7 @@ export function ReaderView({
           )}
         </>
       )}
-      {(notice || audio.notice || storageError || externalRecord) && (
-        <div className="reader-notice" role="status">
-          <span>
-            {externalRecord
-              ? '另一窗口保存了阅读记录。当前阅读位置保持不变。'
-              : storageError
-                ? '本机存储不可用，本次阅读记录暂不能保存。'
-                : notice || audio.notice}
-          </span>
-          {externalRecord && (
-            <>
-              <button
-                onClick={() => {
-                  const r = readRecord(data, externalRecord)
-                  cues.invalidate()
-                  conflict.current = false
-                  setExternalRecord(null)
-                  lastSaved.current = JSON.stringify({ ...r, updated: 0 })
-                  setStorageError(false)
-                  navigate({ type: 'adopt', record: r })
-                  setPreferences(r.preferences)
-                  setMarks(r.marks)
-                  setCompleted(r.completed)
-                  locate(r.resume)
-                  audio.stop()
-                }}
-              >
-                采用记录
-              </button>
-              <button
-                onClick={() => {
-                  conflict.current = false
-                  setExternalRecord(null)
-                  lastSaved.current = null
-                  persist()
-                }}
-              >
-                保留本窗口
-              </button>
-            </>
-          )}
-          <button
-            aria-label="关闭提示"
-            onClick={() => {
-              setNotice('')
-              audio.setNotice('')
-            }}
-          >
-            ×
-          </button>
-        </div>
-      )}
+      {panel !== 'marks' && feedback}
       {selection && started && (
         <div className="reader-selection">
           {selection.text.length <= 3000 ? (
@@ -1684,6 +1720,7 @@ export function ReaderView({
             ×
           </button>
         </div>
+        {panel === 'marks' && feedback}
         <div className="reader-dialog-body">
           {panel === 'restart' && (
             <>
@@ -1905,7 +1942,9 @@ export function ReaderView({
           )}
           {panel === 'marks' && (
             <div className="reader-marks">
-              <button onClick={bookmark}>在当前阅读处加书签</button>
+              <button onClick={bookmark} disabled={!!externalRecord}>
+                在当前阅读处加书签
+              </button>
               <p>选择正文可保存原文摘录。记录仅在当前浏览器。</p>
               {!marks.length && <p>还没有书签或摘录。</p>}
               {marks.map((m) => (
@@ -1915,7 +1954,8 @@ export function ReaderView({
                     {m.text}
                   </button>
                   <button
-                    onClick={() => saveMarks(record.current.marks.filter((i) => i.id !== m.id))}
+                    onClick={() => removeMark(m)}
+                    disabled={!!externalRecord}
                     aria-label={`删除${m.ranges ? '摘录' : '书签'}`}
                   >
                     删除

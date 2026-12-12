@@ -72,6 +72,8 @@ The public checkout includes canonical Last Light references, but excludes packe
 
 按 Unicode scalar 一一记录折合边界，映射回原文 UTF-16 索引后才计算 UTF-8 跳转锚点，不能直接拿折合字符串的长度定位。固定版 generic `t2s` 的 4,991 个字典条目全部经过 scalar 数量相等检查；未来若某段发生扩缩，运行时该段退回原样而不猜位置。保留直接逐字命中，避免词组语境让原字子串失踪（如「乾坤」中的「乾」）。搜索与正文高亮共用同一匹配器，跨对白 run 只切显示范围并保留原字符、说话人与音频锚点。测试在 `tools/webgal-verify/reader-search-check.cjs`，随 `npm --prefix frontend run test:reader` 执行。
 
+书签和摘录只保存在当前浏览器的同源存储中，不会写入读本 ZIP。收藏面板打开时，保存结果与跨窗口冲突按钮在面板内显示，不被原生对话框遮挡。存储失败不先增删条目；恢复后请重试原操作。另一窗口有新记录时，先选择采用它或以本窗口覆盖整份记录（不合并）。若覆盖失败，两种选择仍然保留。旧读本需按新运行时重新导出才能获得此交互。
+
 书签、续读、摘录和声景编辑统一按有效 Unicode scalar 边界换算浏览器的 UTF-16 偏移与协议的 UTF-8 字节锚点；不把半个代理对当成文字。精确摘录保留原有换行、引句和出现位置，不重新归一化原文字节，也不把完整字形簇当作偏移协议。后端用累计字节偏移扫描段落和显示单元，不重复编码已处理的前缀。
 
 维护依据：[固定版官方用法与能力边界](https://github.com/nk2028/opencc-js/blob/v1.4.2/README.md)、[固定版字典许可](https://github.com/nk2028/opencc-js/blob/v1.4.2/THIRD_PARTY_LICENSES.md)。独立阅读导出必须同时带 MIT 代码许可、Apache-2.0 字典许可与第三方说明，不能只复制一个 LICENSE。

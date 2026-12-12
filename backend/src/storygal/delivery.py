@@ -151,8 +151,10 @@ class Delivery:
                 "已应用镜头与制作检查",
                 "production",
                 lambda: (
-                    Production(self.reader).validate_applied(pid, self.reader.load(pid)[1]),
-                    "已应用插图与当前镜头方案、连续性检查一致。",
+                    Production(self.reader).validate_applied(
+                        pid, self.reader.load(pid)[1], warnings=warnings
+                    ),
+                    "已核对已应用插图的落点、素材和连续性。图文以阅读器编排为准。",
                 )[1],
             )
             check(

@@ -92,6 +92,7 @@ export type Job = {
     export_id?: string
     format?: string
     archive_sha256?: string
+    copy_notice?: string
     file_count?: number
     play_url?: string
     download_url?: string

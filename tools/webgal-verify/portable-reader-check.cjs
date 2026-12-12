@@ -71,6 +71,16 @@ async function checkHosted(browser, expected, reader) {
     await new Promise((resolve) => server.close(resolve))
   }
 }
+async function blockMarkWrites(page) {
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem
+    window.restoreMarkWrites = () => { Storage.prototype.setItem = original }
+    Storage.prototype.setItem = function(k, v) {
+      if (k.startsWith('storygal-reader:')) throw new DOMException('QA quota', 'QuotaExceededError')
+      return original.call(this, k, v)
+    }
+  })
+}
 // An actual second window writes the edition record. Adopt its earlier resume
 // position without dropping its later high-water mark, then exercise quota + retry.
 async function checkMarkRecovery(page, reader) {
@@ -104,14 +114,7 @@ async function checkMarkRecovery(page, reader) {
       return sel.toString()
     })
     assert.ok(selectedText)
-    await page.evaluate(() => {
-      const original = Storage.prototype.setItem
-      window.restoreMarkWrites = () => { Storage.prototype.setItem = original }
-      Storage.prototype.setItem = function(k, v) {
-        if (k.startsWith('storygal-reader:')) throw new DOMException('QA quota', 'QuotaExceededError')
-        return original.call(this, k, v)
-      }
-    })
+    await blockMarkWrites(page)
     const save = page.getByRole('button', { name: '保存原文摘录' })
     await save.click()
     await page.getByText('本机存储不可用，本次阅读记录暂不能保存。').waitFor()
@@ -132,6 +135,67 @@ async function checkMarkRecovery(page, reader) {
     if (await tools.isVisible()) await tools.click()
     await page.getByRole('button', { name: /^(收藏|书签)$/ }).click()
     assert.equal(await page.locator('.reader-mark').count(), 302)
+    const dialog = page.getByRole('dialog', { name: '书签与摘录' })
+    const rows = dialog.locator('.reader-mark')
+    const status = dialog.getByRole('status')
+    const storedMarks = () => page.evaluate(k => JSON.parse(localStorage[k]).marks, key)
+    // A toast outside showModal() can be in the DOM yet hidden and inaccessible.
+    await page.setViewportSize({ width: 360, height: 740 })
+    const remove = dialog.getByRole('button', { name: '删除摘录' })
+    await blockMarkWrites(page)
+    await remove.click()
+    assert.match(await status.innerText({ timeout: 3000 }), /删除失败/)
+    assert.equal(await status.evaluate(el => {
+      const r = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+    }), true, 'error remains visible even at the end of the list')
+    assert.equal(await rows.count(), 302)
+    assert.deepEqual(await storedMarks(), stored.marks)
+    await page.evaluate(() => window.restoreMarkWrites())
+    await remove.click()
+    assert.equal(await rows.count(), 301)
+    assert.deepEqual(await storedMarks(), stored.marks.slice(0, 301))
+    const updatePeer = () => peer.evaluate(({ k, furthest }) => {
+      const r = JSON.parse(localStorage.getItem(k))
+      r.resume = { byte: furthest, offset: 0 }
+      r.marks = [{ id: 'peer', text: '来自另一窗口', position: r.resume }]
+      localStorage.setItem(k, JSON.stringify(r))
+    }, { k: key, furthest })
+    await updatePeer()
+    const keep = dialog.getByRole('button', { name: '保留本窗口' })
+    await keep.waitFor()
+    assert.equal(await dialog.getByRole('button', { name: '删除书签' }).first().isDisabled(), true)
+    assert.equal(await dialog.getByRole('button', { name: '在当前阅读处加书签' }).isDisabled(), true)
+    await blockMarkWrites(page)
+    await keep.click()
+    assert.match(await status.innerText(), /保留失败/)
+    assert.equal((await storedMarks())[0].id, 'peer')
+    assert.equal(await rows.count(), 301)
+    await page.evaluate(() => window.restoreMarkWrites())
+    await keep.click()
+    await keep.waitFor({ state: 'detached' })
+    assert.deepEqual(await storedMarks(), stored.marks.slice(0, 301))
+    await updatePeer()
+    await dialog.getByRole('button', { name: '采用记录' }).click()
+    assert.equal(await rows.count(), 1)
+    assert.match(await rows.innerText(), /来自另一窗口/)
+    assert.equal((await storedMarks())[0].id, 'peer')
+    await dialog.getByRole('button', { name: '关闭面板' }).click()
+    await dialog.waitFor({ state: 'hidden' })
+    assert.equal(await page.locator('.reader-root').getAttribute('data-view-byte'), String(furthest))
+    assert.equal(await page.locator('.reader-root').getAttribute('data-resume-byte'), String(furthest))
+    await page.goForward()
+    await dialog.waitFor({ state: 'visible' })
+    assert.equal(await page.locator('.reader-root').getAttribute('data-view-byte'), String(furthest))
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    assert.equal(await page.locator('.reader-root').getAttribute('data-view-byte'), String(furthest))
+    await page.reload()
+    await page.getByRole('button', { name: /^(开始|继续)阅读/ }).click()
+    if (await tools.isVisible()) await tools.click()
+    await page.getByRole('button', { name: /^(收藏|书签)$/ }).click()
+    assert.equal(await rows.count(), 1)
+    assert.match(await rows.innerText(), /来自另一窗口/)
   } finally {
     await peer.close()
   }
@@ -348,6 +412,7 @@ async function main() {
         utf8Text: true,
         foldedSearch: true,
         bookmarkReload: true,
+        modalMarkQuotaRetryAndPeerConflict: true,
         motionOptInAndReduced: true,
         privateDirectionOmittedAndManualPause: true,
         generatedWavPlayback: true,

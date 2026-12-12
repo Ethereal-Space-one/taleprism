@@ -7,11 +7,11 @@ import zipfile
 from typing import Annotated, Literal
 
 import httpx
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from . import continuity as cont
-from . import llm, prompts
+from . import llm, production_copy, prompts
 from .character_identity import resolved_character_id
 from .review import ConflictError
 from .storage import now
@@ -155,6 +155,7 @@ class Revision(Strict):
 
 class Apply(Revision):
     reader_revision: int = Field(ge=0)
+    choices: list[production_copy.CopyChoice] = Field(default_factory=list, max_length=128)
 
 
 class CheckRequest(Revision):
@@ -921,7 +922,7 @@ class Production:
             )
         return self.save(pid, revision, task["source_sha256"], candidate)
 
-    def apply(self, pid, revision, reader_revision):
+    def apply(self, pid, revision, reader_revision, choices=()):
         rev, plan = self.load(pid)
         if rev != revision:
             raise ConflictError("制作方案已更新。")
@@ -939,14 +940,29 @@ class Production:
         occupied = {p["after_byte"] for p in plates}
         if any(s["after_byte"] in occupied for s in selected):
             raise ValueError("所选段落已有手工插图，请先在阅读器编排中处理位置冲突。")
+        bases = production_copy.load_bases(self.store, pid)
+        incoming = {"plan-" + shot["id"]: production_copy.shot_copy(shot) for shot in selected}
+        for key, old in previous_plates.items():
+            if (
+                key.startswith("plan-")
+                and key not in incoming
+                and any(
+                    old.get(field, "") != bases.get(key, {}).get(field)
+                    for field in ("title", "description")
+                )
+            ):
+                raise ValueError(
+                    f"本次未选中《{old['title']}》，将丢失可能手改的文字。"
+                    "请先确认并绑定该镜头，或在阅读器编排中手动移除此插图。"
+                )
+        resolved = production_copy.merge_copy(previous_plates, incoming, bases, choices)
         applied = []
         for shot in selected:
             plate = {
                 "id": "plan-" + shot["id"],
                 "after_byte": shot["after_byte"],
                 "image_asset_id": shot["image_asset_id"],
-                "title": shot["title"],
-                "description": shot["moment"][:300],
+                **resolved["plan-" + shot["id"]],
             }
             previous = previous_plates.get(plate["id"], {})
             if "motion" in previous:
@@ -972,19 +988,24 @@ class Production:
             ).fetchone()[0]
             if current != revision:
                 raise ConflictError("制作方案已更新，请重新应用。")
+            if incoming != bases:
+                # Remember the *incoming* text, not the author's chosen override.
+                production_copy.save_bases(db, pid, incoming)
             data.clear()
             data.update(config)
 
-        self.reader.mutate(pid, rrev, "production.apply", commit)
+        self.reader.mutate(pid, rrev, "production.apply", commit, skip_unchanged=incoming == bases)
         return {"applied": len(selected)}
 
-    def validate_applied(self, pid, config):
+    def validate_applied(self, pid, config, *, warnings=None):
         """Validate only actual plan plates and their dependencies; return the guarded revision."""
         revision, plan = self.load(pid)
         plates = [p for p in config.get("illustrations", []) if p["id"].startswith("plan-")]
         if not plates:
             return revision
         shots = {s["id"]: s for s in plan["shots"]}
+        bases = production_copy.load_bases(self.store, pid)
+        legacy_copy = False
         required = set()
         for plate in plates:
             shot = shots.get(plate["id"][5:])
@@ -994,6 +1015,8 @@ class Production:
                 or any(plate[k] != shot[k] for k in ("after_byte", "image_asset_id"))
             ):
                 raise ValueError("已应用的制作插图与当前镜头不一致，请重新确认并应用编排。")
+            if not production_copy.validate_copy(plate, shot, bases):
+                legacy_copy = True
             dependencies = cont.sequence(plan, shot) if shot["continuity"]["scene_id"] else [shot]
             for dependency in dependencies:
                 if dependency["continuity"]["scene_id"] and not cont.passed(dependency):
@@ -1003,6 +1026,16 @@ class Production:
         scene_ids = {s["continuity"]["scene_id"] for s in scoped["shots"]}
         scoped["scenes"] = [s for s in plan["scenes"] if s["id"] in scene_ids]
         self.validate(pid, scoped)
+        if legacy_copy and warnings is not None:
+            warnings.append(
+                {
+                    "target": "production",
+                    "detail": (
+                        "部分插图文字与分镜不同，缺少上次应用记录。"
+                        "可按阅读器原编排导出，不代表文字已同步。重新应用镜头时请逐项核对。"
+                    ),
+                }
+            )
         return revision
 
 
@@ -1034,7 +1067,18 @@ def mount_production(app, reader):
 
     @app.post("/api/projects/{pid}/production/apply")
     def apply(pid: str, body: Apply):
-        return production.apply(pid, body.revision, body.reader_revision)
+        try:
+            return production.apply(pid, body.revision, body.reader_revision, body.choices)
+        except production_copy.CopyConflict as exc:
+            return JSONResponse(
+                status_code=409,
+                content={
+                    "detail": str(exc),
+                    "revision": body.revision,
+                    "reader_revision": body.reader_revision,
+                    "conflicts": exc.conflicts,
+                },
+            )
 
     @app.post("/api/projects/{pid}/production/{shot_id}/continuity-check")
     def check(pid: str, shot_id: str, body: CheckRequest):

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type ReviewState } from './api'
 import type { ReaderState } from './reader-types'
 import { ShotExchange, type ImageTasks } from './ShotExchange'
+import { applyShots, ShotCopyReview, type CopyChoice, type CopyReview } from './ShotCopyReview'
 import { BundleBackup } from './BundleBackup'
 import {
   SceneLibrary,
@@ -41,6 +42,10 @@ type Shot = {
   continuity: Continuity
   continuity_check: Check
 }
+type Operation =
+  | string
+  | { action: string; notes: string; decision: CheckDecision }
+  | { action: 'apply'; choices: CopyChoice[] }
 type Plan = { style: string; budget: number; shots: Shot[]; scenes: Scene[] }
 type State = { revision: number; source_sha256: string; plan: Plan; model_configured: boolean }
 // Keep drafts when switching workspace tabs; server refreshes must never replace local edits.
@@ -137,6 +142,7 @@ function Editor({
     [dirty, setDirty] = useState(cached?.dirty || false),
     [checkDrafts, setCheckDrafts] = useState<Record<string, CheckDraft>>(cached?.checks || {}),
     [message, setMessage] = useState(''),
+    [copyReview, setCopyReview] = useState<CopyReview | null>(null),
     [importError, setImportError] = useState(''),
     [importPending, setImportPending] = useState(false),
     [uploadPending, setUploadPending] = useState(false)
@@ -147,7 +153,13 @@ function Editor({
   const hasCheckDrafts = Object.values(checkDrafts).some((d) => d.notes || d.checks.length)
   const unsaved = dirty || hasCheckDrafts
   const remoteChanged = initial.revision > base.revision
+  const reviewStale =
+    copyReview &&
+    (copyReview.revision !== base.revision ||
+      copyReview.reader_revision !== reader.revision ||
+      remoteChanged)
   const change = (next: Plan) => {
+    setCopyReview(null)
     setPlan(next)
     setDirty(true)
     setMessage('')
@@ -158,12 +170,19 @@ function Editor({
       shots: plan.shots.map((s) => (s.id === id ? { ...s, ...patch, status: 'draft' } : s)),
     })
   const operation = useMutation({
-    mutationFn: async (
-      request: string | { action: string; notes: string; decision: CheckDecision },
-    ) => {
+    mutationFn: async (request: Operation) => {
       const action = typeof request === 'string' ? request : request.action
       if (importing.current || uploading.current) throw Error('正在核对导入或上传图片，请稍候。')
       if (dirty && action !== 'save') throw Error('请先保存方案草稿，再进行检查或应用。')
+      if (action === 'apply') {
+        if (reviewStale) throw Error('编排或方案有变动，请重新核对。')
+        return applyShots(
+          prefix,
+          base.revision,
+          reader.revision,
+          typeof request !== 'string' && 'choices' in request ? request.choices : undefined,
+        )
+      }
       const headers = { 'Content-Type': 'application/json' }
       if (action === 'save')
         return api<State>(prefix + '/production', {
@@ -175,13 +194,12 @@ function Editor({
             plan,
           }),
         })
-      return api<State | { applied: number }>(prefix + '/production/' + action, {
+      return api<State>(prefix + '/production/' + action, {
         method: 'POST',
         headers,
         body: JSON.stringify({
           revision: base.revision,
-          ...(action === 'apply' ? { reader_revision: reader.revision } : {}),
-          ...(typeof request !== 'string'
+          ...(typeof request !== 'string' && 'notes' in request
             ? { notes: request.notes, decision: request.decision, reviewer: 'creator' }
             : {}),
         }),
@@ -190,26 +208,40 @@ function Editor({
     onSettled: () => {
       mutationInFlight.current = false
     },
+    onError: async (_, request) => {
+      if ((typeof request === 'string' ? request : request.action) === 'apply') {
+        setCopyReview(null)
+        await refresh()
+      }
+    },
     onSuccess: async (data, action) => {
+      if ('conflicts' in data) {
+        setCopyReview(data)
+        return
+      }
+      setCopyReview(null)
       if ('plan' in data) {
         setBase(data)
         setPlan(data.plan)
       }
-      if (typeof action !== 'string') {
+      if (typeof action !== 'string' && 'notes' in action) {
         const id = action.action.split('/')[0]
         setCheckDrafts((current) =>
           Object.fromEntries(Object.entries(current).filter(([key]) => key !== id)),
         )
       }
       setDirty(false)
-      setMessage(action === 'apply' ? '已应用到画卷阅读。请到「独立阅读器 → 逐幅审图」对照实图与原文，再预览。' : '方案已保存。')
+      setMessage(
+        'applied' in data
+          ? '已应用到画卷阅读。请到「独立阅读器 → 逐幅审图」对照实图与原文，再预览。'
+          : '方案已保存。',
+      )
       await refresh()
     },
   })
-  function runOperation(
-    request: string | { action: string; notes: string; decision: CheckDecision },
-  ) {
+  function runOperation(request: Operation) {
     if (mutationInFlight.current || importing.current || uploading.current) return
+    setMessage('')
     mutationInFlight.current = true
     operation.mutate(request)
   }
@@ -374,13 +406,27 @@ function Editor({
         >
           下载生图提示词
         </a>
-        <button disabled={unsaved || busy} onClick={() => runOperation('apply')}>
+        <button disabled={unsaved || busy || !!copyReview} onClick={() => runOperation('apply')}>
           应用已确认镜头
         </button>
         <a href={prefix.replace('/api/projects/', '/read/')} target="_blank" rel="noreferrer">
           阅读预览 ↗
         </a>
       </div>
+      {copyReview &&
+        (reviewStale || unsaved ? (
+          <p role="alert">
+            方案或阅读器编排有变动，原选择未应用。
+            <button onClick={() => setCopyReview(null)}>关闭并重新核对</button>
+          </p>
+        ) : (
+          <ShotCopyReview
+            review={copyReview}
+            shotTitles={new Map(plan.shots.map((shot) => [shot.id, shot.title]))}
+            submit={(choices) => runOperation({ action: 'apply', choices })}
+            cancel={() => setCopyReview(null)}
+          />
+        ))}
       <p className="notice">
         外部 AI
         任务绑定当前项目与已保存的方案版本。任务导出后若修改方案，请重新导出，不要修改旧结果的版本字段。

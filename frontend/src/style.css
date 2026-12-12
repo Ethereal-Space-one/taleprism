@@ -266,6 +266,12 @@ kbd { font-family: var(--font-code); font-size: 11px; color: var(--color-muted);
 .production-panel label { display:flex; flex-direction:column; gap:8px; min-width:0; }
 .production-panel textarea { min-height:88px; resize:vertical; width:100%; }
 .production-panel input, .production-panel select, .production-panel textarea { padding:10px; max-width:100%; }
+.shot-copy-review { margin:20px 0; padding:16px; border:1px solid var(--color-rule); overflow-wrap:anywhere; }
+.shot-copy-review fieldset { border:0; padding:12px 0; margin:0; min-width:0; }
+.shot-copy-review legend { font-weight:600; }
+.shot-copy-review label { border:1px solid var(--color-rule); padding:12px; cursor:pointer; white-space:pre-wrap; }
+.shot-copy-review label:has(:checked) { border-color:var(--color-accent); background:var(--color-soft); }
+.shot-copy-review input[type=radio] { width:auto; min-height:0; margin:0 8px 0 0; accent-color:var(--color-accent); }
 .production-shot { border-top:1px solid #c8c6bd; padding:20px 0; }
 .production-shot summary { cursor:pointer; font-size:18px; }
 .production-shot blockquote { margin:18px 0; padding:14px; background:#f3f1eb; line-height:1.8; max-height:220px; overflow:auto; }

@@ -57,8 +57,9 @@ def export_reader(reader, pid, jid):
     store = reader.store
     content = reader.content(pid, strict=True)
     # A compiled plan illustration still depends on the production checks that approved it.
+    warnings = []
     content["versions"]["production_revision"] = Production(reader).validate_applied(
-        pid, content["config"]
+        pid, content["config"], warnings=warnings
     )
     # Deliberate publication contract: internal notes and personal browser records never travel.
     content = {
@@ -322,6 +323,7 @@ def export_reader(reader, pid, jid):
         return {
             "export_id": jid,
             "format": "reader",
+            **({"copy_notice": warnings[0]["detail"]} if warnings else {}),
             **versions,
             "archive_sha256": digest,
             "file_count": len(inventory["files"]),

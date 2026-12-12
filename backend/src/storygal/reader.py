@@ -62,6 +62,10 @@ class Reader:
         with store.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS reader_states(project_id TEXT PRIMARY KEY, revision INTEGER NOT NULL, data TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS reader_copy_bases(
+                    project_id TEXT NOT NULL, plate_id TEXT NOT NULL,
+                    title TEXT NOT NULL, description TEXT NOT NULL, PRIMARY KEY(project_id,plate_id)
+                );
                 CREATE TABLE IF NOT EXISTS reader_assets(project_id TEXT, id TEXT, data TEXT NOT NULL, PRIMARY KEY(project_id,id));
             """)
 
@@ -88,7 +92,7 @@ class Reader:
             ).fetchone()
         return row[0], presentation.normalize(json.loads(row[1]))
 
-    def mutate(self, pid, revision, action, fn):
+    def mutate(self, pid, revision, action, fn, *, skip_unchanged=False):
         self.load(pid)
         with self.store.db() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -100,6 +104,17 @@ class Reader:
             data = json.loads(row[1])
             before = json.loads(row[1])
             result = fn(db, data)
+            if skip_unchanged and data == before:
+                return result
+            # Removing a plate also retires its baseline, even if the ID is later reused.
+            removed = {p["id"] for p in before.get("illustrations", [])} - {
+                p["id"] for p in data.get("illustrations", [])
+            }
+            if removed:
+                db.executemany(
+                    "DELETE FROM reader_copy_bases WHERE project_id=? AND plate_id=?",
+                    [(pid, key) for key in removed],
+                )
             db.execute(
                 "UPDATE reader_states SET revision=revision+1,data=? WHERE project_id=?",
                 (json.dumps(data, ensure_ascii=False), pid),
