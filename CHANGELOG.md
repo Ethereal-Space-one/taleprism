@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.7 · Keep your edits and your place
+
+- Reapplying a storyboard preserves hand-edited illustration titles and descriptions. Resolve conflicts field by field before applying any changes.
+- New reader exports report bookmark and excerpt save failures in the collection panel. Choosing another window’s record no longer truncates long bookmark lists or rolls back the furthest position.
+- Existing example editions and Chibi online are unchanged. [Release notes](docs/RELEASE-v0.9.7.md).
+
 ## 0.9.6 · Start with the chapter you want
 
 - First-time authors choose illustrations, narration, ambience, any combination, or none. Choices guide the editor, not the export, and never adopt media automatically.

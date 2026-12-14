@@ -33,7 +33,7 @@
 
 ## 用自己的小说，先做一页
 
-1. **只下一包。** [下载 AI 创作入门包](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-agent-starter.zip)，解压后在含 `prompts/` 的目录放入一章原文，例如 `chapter.txt`。用 Codex 或 Claude Code 打开这个目录；只能上传附件时，交给它原文和下面两份模板即可。
+1. **只下一包。** [下载 AI 创作入门包](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.7/taleprism-agent-starter.zip)，解压后在含 `prompts/` 的目录放入一章原文，例如 `chapter.txt`。用 Codex 或 Claude Code 打开这个目录；只能上传附件时，交给它原文和下面两份模板即可。
 2. **先让 Agent 给一页镜头方案，不急着生图。** 把这句话交给它：
 
    > 用 Taleprism 处理这一章。先读 `prompts/01-source.md`、`prompts/03-shot-plan.md` 和 `chapter.txt`，或对应附件。原文一个字不改，最多选三处适合插图的段落，没有合适的就留白。每处列出落点和逐字原句：现在能看见或听见什么？还不能揭示什么，要等到哪一句？续图注明上一幅选定的图、保持什么、这次为何改变；推断另列。输出 Markdown，等我确认再生图。
@@ -50,10 +50,12 @@
 
 ## 拆开一部成品，或者做自己的
 
-[**《赤壁》作品包**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-chibi-work.zip)适合看群像、战局和章节编排；[**《末班灯》作品包**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-last-light-work.zip)适合跟着三镜头练习人物、机位和道具连续性。两部作品各一个 ZIP：解压后打开 `Reader/index.html` 试读，或把同包的 `Project.zip` 导入制作台继续做。《留门》《留白处》是只读示例。
+[**《赤壁》作品包**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.7/taleprism-chibi-work.zip)适合看群像、战局和章节编排；[**《末班灯》作品包**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.7/taleprism-last-light-work.zip)适合跟着三镜头练习人物、机位和道具连续性。两部作品各一个 ZIP：解压后打开 `Reader/index.html` 试读，或把同包的 `Project.zip` 导入制作台继续做。《留门》《留白处》是只读示例。
 
-想装本地制作台，下载[制作台源码包](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.6/taleprism-workbench-source.zip)，解压后进入含 `start.sh` 的 `taleprism/` 目录，运行 `./start.sh`（需 Python 3.11+、uv、Node.js 22.12+ 和 npm，首次安装需联网）。之后运行 `./run.sh`，macOS 也可以双击「打开Taleprism.command」。
+想装本地制作台，下载[制作台源码包](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.7/taleprism-workbench-source.zip)，解压后进入含 `start.sh` 的 `taleprism/` 目录，运行 `./start.sh`（需 Python 3.11+、uv、Node.js 22.12+ 和 npm，首次安装需联网）。之后运行 `./run.sh`，macOS 也可以双击「打开Taleprism.command」。
 
 **[所有作品与下载](docs/DOWNLOADS.md)**　·　[制作台安装与详细手顺](docs/快速上手.md)
 
-[当前发布说明](https://github.com/Ethereal-Space-one/taleprism/releases/tag/v0.9.6)
+**0.9.7** · 重新应用分镜时，保留你手改的插图标题和说明；两边都改了同一项时，由你选择。新导出的读本会在收藏面板提示保存失败和窗口间的记录差异。示例作品包里的历史读本与在线《赤壁》不变。
+
+[当前发布说明](https://github.com/Ethereal-Space-one/taleprism/releases/tag/v0.9.7)
