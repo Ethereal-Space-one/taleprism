@@ -1,0 +1,88 @@
+name: Stage verified Taleprism 0.9.7 files in original draft
+on:
+  push:
+    branches: ['qa/stage-taleprism-097-20261214']
+permissions: {}
+concurrency:
+  group: stage-taleprism-draft-479201870
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    if: github.repository == 'Ethereal-Space-one/taleprism' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 6d9794c7d370e68380832486e428c86b51d31c58
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d4d2491c4babbbce0c15c1
+        with:
+          python-version: '3.12'
+      - name: Rebuild and require exact reviewed bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "6d9794c7d370e68380832486e428c86b51d31c58"
+          test "$(git rev-parse HEAD^{tree})" = "d1840a7d9bf4de2f1e63207d8d49f10ea68a9c0f"
+          mkdir -p .release/frozen
+          for item in chibi-reader chibi-project last-light-reader last-light-project the-door-left-open-reader the-margin-reader; do
+            file="taleprism-v0.9.2-$item.zip"
+            curl --disable -fLsS --proto '=https' --proto-redir '=https' --max-filesize 160000000 --retry 3 --connect-timeout 15 --max-time 300 -o ".release/frozen/$file" -- "https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.2/$file"
+          done
+          uv run --project backend --frozen python tools/build_distribution_candidate.py --inputs .release/frozen --output .release/distribution
+          cd .release/distribution
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 6
+          sha256sum -c - <<'SUMS'
+          af7a6e43871301d2727aa090a48e28c60af7e5d6eda5f5b5251977d96d49a66c  SHA256SUMS
+          d75adb8520db4b0bf020c828a6d01632d9ca7af3ff1cb8cabd9f82824b321d0f  taleprism-agent-starter.zip
+          574793583285982b13cc9661f11c9d7a600c8dc4bae2093f2be9fdfa172f060e  taleprism-chibi-work.zip
+          9dad7910de32e871f865d590cd7d5ba938119b9c8f474dfcc62e2795ab055275  taleprism-last-light-work.zip
+          a835cd8d00c8b6f184bceccabab230a2837e5584cbd0482b3c82be3e09b6e0fb  taleprism-workbench-source.zip
+          d36ca72c1d9f197111bc99ae2f6ac7d496d26960587e0ac8dd50d424c94a2a03  candidate-manifest.json
+          SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: taleprism-097-draft-only
+          path: .release/distribution/*
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+  stage:
+    needs: rebuild
+    if: github.repository == 'Ethereal-Space-one/taleprism' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: taleprism-097-draft-only
+          path: files
+      - name: Stage only approved files in the original private draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c - <<'SUMS'
+          af7a6e43871301d2727aa090a48e28c60af7e5d6eda5f5b5251977d96d49a66c  files/SHA256SUMS
+          d75adb8520db4b0bf020c828a6d01632d9ca7af3ff1cb8cabd9f82824b321d0f  files/taleprism-agent-starter.zip
+          574793583285982b13cc9661f11c9d7a600c8dc4bae2093f2be9fdfa172f060e  files/taleprism-chibi-work.zip
+          9dad7910de32e871f865d590cd7d5ba938119b9c8f474dfcc62e2795ab055275  files/taleprism-last-light-work.zip
+          a835cd8d00c8b6f184bceccabab230a2837e5584cbd0482b3c82be3e09b6e0fb  files/taleprism-workbench-source.zip
+          d36ca72c1d9f197111bc99ae2f6ac7d496d26960587e0ac8dd50d424c94a2a03  files/candidate-manifest.json
+          SUMS
+          test "$(find files -maxdepth 1 -type f | wc -l)" -eq 6
+          repo="repos/Ethereal-Space-one/taleprism"
+          draft="$repo/releases/479201870"
+          test "$(gh api "$repo/git/ref/heads/draft/next-release-p1-20261212" --jq .object.sha)" = "6d9794c7d370e68380832486e428c86b51d31c58"
+          gh api "$draft" | jq -e '.id == 479201870 and .draft == true and .prerelease == false and .published_at == null and .tag_name == "v0.9.7" and .target_commitish == "draft/next-release-p1-20261212" and (.assets|length) == 0'
+          for file in files/*; do
+            name="${file##*/}"
+            digest=$(sha256sum "$file" | cut -d' ' -f1)
+            curl --disable -fsS --proto '=https' --connect-timeout 15 --max-time 240 --request POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' --data-binary "@$file" -- "https://uploads.github.com/$draft/assets?name=$name" | jq -e --arg n "$name" --arg d "sha256:$digest" '.name == $n and .state == "uploaded" and .digest == $d'
+          done
+          gh api "$draft" | jq -e '.id == 479201870 and .draft == true and .published_at == null and (.assets|length) == 6'
