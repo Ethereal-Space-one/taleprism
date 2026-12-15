@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, type Job } from './api'
+import { ReaderHealth } from './ReaderHealth'
 import { PlateScreening, usePlateScreening } from './PlateScreening'
 
 type Mode = 'text' | 'review' | 'speech' | 'visual' | 'delivery' | 'reader' | 'production'
@@ -204,11 +205,14 @@ export function DeliveryPanel({
                 <a href={result.play_url} target="_blank" rel="noreferrer">
                   打开完整播放 ↗
                 </a>
-                <a href={result.download_url}>下载独立工程 ↓</a>
+                <a href={result.download_url}>{forReader ? '下载阅读器 ↓' : '下载 WebGAL 兼容包 ↓'}</a>
               </div>
               <p className="asset-helper">
-                下载解压后，按包内 README 启动；随包提供文件完整性检查器和素材来源说明。
+                {forReader
+                  ? '把整个阅读器 ZIP 交给读者，完整解压后打开 index.html。要继续编辑，请另存工程 ZIP。'
+                  : '下载解压后，按包内 README 启动；随包提供文件完整性检查器和素材来源说明。'}
               </p>
+              {forReader && <ReaderHealth result={result} />}
               {result.archive_sha256 && (
                 <details className="integrity">
                   <summary>压缩包完整性指纹</summary>

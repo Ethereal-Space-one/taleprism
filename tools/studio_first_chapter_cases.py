@@ -72,6 +72,11 @@ def first_chapter(browser, base, out):
     assert ctx.request.get(path + "/soundscapes").json() == old_sound
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     page.get_by_role("button", name="导出独立阅读器").click()
+    receipt = page.locator(".export-result .integrity")
+    receipt.get_by_text("读本体检单", exact=True).click(timeout=30000)
+    expect(receipt).to_contain_text("3 段正文")
+    expect(receipt).to_contain_text("0 份图像、0 份音频")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     with page.expect_download() as download:
         page.get_by_role("link", name="下载阅读器").click(timeout=30000)
     saved = out / "first-chapter-reader.zip"
@@ -132,9 +137,15 @@ def first_chapter(browser, base, out):
     expect(cover).to_contain_text("把章名、副标题和封面图一起看")
     expect(cover).to_contain_text("有意预告不等于剧透")
     v = ctx.request.get(path).json()["revision"]
+    fixture = Path(__file__).resolve().parents[1] / "samples/last-light/arrival-v1.png"
     reply = ctx.request.post(
         path + "/assets",
-        multipart={"revision": str(v), "kind": "cover", "license_text": "repo fixture", "file": Path(__file__).resolve().parents[1] / "samples/last-light/arrival-v1.png"},
+        multipart={
+            "revision": str(v),
+            "kind": "cover",
+            "license_text": "repo fixture",
+            "file": {"name": fixture.name, "mimeType": "image/png", "buffer": fixture.read_bytes()},
+        },
     )
     assert reply.ok, reply.text()
     state = ctx.request.get(path).json()

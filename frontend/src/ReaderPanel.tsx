@@ -6,6 +6,7 @@ import { CreativeDesk } from './studio/CreativeDesk'
 import { PassageSoundscape } from './studio/PassageSoundscape'
 import { PassageVoice } from './studio/PassageVoice'
 import { PassageProof } from './studio/PassageProof'
+import { ReaderHealth } from './ReaderHealth'
 import { BundleBackup } from './BundleBackup'
 import { PlateScreening } from './PlateScreening'
 import { ArrangementEditor } from './reader/ArrangementEditor'
@@ -642,13 +643,16 @@ export function ReaderPanel({
                   ? '这是上次保存版本的阅读包，不包含当前草稿。'
                   : stale
                     ? '制作状态已变，下方为旧版阅读器。'
-                    : '✓ 阅读器已导出，原文与资源检查通过。'}
+                    : latest?.state === 'failed' || latest?.state === 'running'
+                      ? '本次导出尚未完成，下方保留上一次成功导出的阅读器。'
+                      : '✓ 阅读器已导出，原文与资源检查通过。'}
               </span>
               {exported.result.copy_notice && (
                 <p className="notice" role="status">
                   {exported.result.copy_notice}
                 </p>
               )}
+              <ReaderHealth result={exported.result} />
               <div>
                 <a href={exported.result.play_url} target="_blank" rel="noreferrer">
                   打开导出版 ↗

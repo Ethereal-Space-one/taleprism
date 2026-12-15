@@ -73,6 +73,12 @@ async function run(){
  p.once('dialog',d=>d.dismiss());await p.getByRole('button',{name:'载入最新配置',exact:true}).click();assert.equal(await plateTitle.inputValue(),'要交付的插图')
  await p.getByRole('button',{name:'保存章节编排',exact:true}).click();await p.waitForFunction(()=>!document.querySelector('.reader-editor .visual-actions button.primary')?.disabled)
  const b1=await exportBook();assert.equal(b1.reader.config.reading_layout,'illustrated');assert.equal(b1.reader.config.illustrations[0].title,'要交付的插图');assert(b1.files.some(s=>s.startsWith('media/')));assert(b1.rights.includes('owned'));assert.equal(b1.source,source)
+ const receipt=p.locator('.export-result details').filter({has:p.locator('summary',{hasText:'读本体检单'})})
+ await receipt.locator('summary').click()
+ assert.match(await receipt.innerText(),/2 段正文/)
+ assert.match(await receipt.innerText(),/1 份图像、0 份音频/)
+ assert.match(await receipt.innerText(),/第 1 段后/)
+ check('download entry reports actual ZIP contents and per-plate decisions')
  check('dirty plate blocks ZIP and accidental navigation; real saved illustrated ZIP matches artwork/layout/rights/source')
  await p.getByText('段落朗读（可选）',{exact:true}).click();await p.getByLabel('朗读对应的原文段落').selectOption({index:2})
  const voiceFile=p.getByLabel('选择本机录音'),voiceCredit=p.getByLabel('录音来源与使用许可',{exact:true}),uploadVoice=p.getByRole('button',{name:'存为待审录音'})
@@ -105,6 +111,18 @@ async function run(){
  await p.getByText(/无朗读，保留纯文字/).waitFor()
  const b3=await exportBook();assert(!b3.reader.blocks[1].narration);assert.equal(b3.reader.blocks[0].narration.id,healthy);assert.equal(b3.files.filter(s=>s.startsWith('media/')&&s.endsWith('.wav')).length,1)
  fs.renameSync(wavPath+'.held',wavPath);check('ordinary project records, exports and restores without conversion, then locates/repairs the affected voice without changing the healthy one and re-exports')
+ // A failed re-export without a revision change must not show a green success
+ // for the old ZIP. Remove only this temporary project's remaining voice.
+ const firstAudio=path.join(serverRoot,'projects',copy,'narration',healthy+'.wav'),beforeFailure=await blob()
+ fs.renameSync(firstAudio,firstAudio+'.held')
+ try {
+   await exportBtn.click()
+   await p.getByText(/上次导出未完成.*第 1 段/).waitFor()
+   assert.match(await p.locator('.export-result').innerText(),/上一次成功导出/)
+   assert.deepEqual(await blob(),beforeFailure)
+ } finally {fs.renameSync(firstAudio+'.held',firstAudio)}
+ await p.reload();await readerTab.click()
+ check('failed retry identifies the missing narration and preserves the prior download')
  await p.getByText('备份可编辑工程',{exact:true}).click()
  await p.getByText(/给自己或下一位制作者，不是给读者的成品/).waitFor()
  await p.getByText(/完整工程 ZIP 按解压后大小计算，上限 160 MB/).waitFor()
@@ -126,6 +144,14 @@ async function run(){
    assert.equal((await(await q.get(ep)).json()).takes.length,s.takes.length);assert((await(await q.get('/api/projects/'+copy+'/bundle/preflight')).json()).can_export)
    check('actual 27 × 120s retained takes: before-overflow warning on 28th, cancel keeps file/credit, history and portable capacity')
  }
+ const readerHref=await p.getByRole('link',{name:'下载阅读器 ↓',exact:true}).getAttribute('href')
+ await p.getByRole('button',{name:'交付检查',exact:true}).click()
+ const delivery=p.locator('.delivery-output')
+ assert.equal(await delivery.getByRole('link',{name:'下载阅读器 ↓',exact:true}).getAttribute('href'),readerHref)
+ await delivery.locator('summary',{hasText:'读本体检单'}).click()
+ assert.match(await delivery.innerText(),/1 份图像、1 份音频/)
+ assert.match(await delivery.innerText(),/解压后打开 index.html/)
+ check('delivery and reader tabs identify the same reader, not an editable backup')
  // A genuine pre-coverage manifest is admissible, but cannot attest that
  // the old author had no notes. Only the additive inventory marker is absent.
  const oldZip=spawnSync(python,['-c',`import io,json,sys,zipfile

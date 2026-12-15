@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The workbench now reads back the actual offline Reader ZIP before offering a download. Its local receipt verifies original bytes, paragraph text and anchors, adopted image/audio files, and lists illustration decisions. Deliberate stills are valid; absent decisions warn rather than blocking draft exports. This does not replace playback or human sign-off, alter existing books, or publish private screening notes.
+- Delivery labels now distinguish the Reader ZIP from the editable backup and WebGAL package. Duplicate entries or bytes that differ from the export inventory stop the new download without replacing the last successful one.
+
 ## 0.9.7 · Keep your edits and your place
 
 - Reapplying a storyboard preserves hand-edited illustration titles and descriptions. Resolve conflicts field by field before applying any changes.
