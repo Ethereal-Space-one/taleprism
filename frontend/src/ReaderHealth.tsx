@@ -8,6 +8,15 @@ const decisions: Record<string, string> = {
   'needs-review': '审图判断与成品不一致，请回到逐幅审图核对',
 }
 
+export function ReaderPackageNote() {
+  return (
+    <p className="asset-helper">
+      分享前请核对：阅读器 ZIP 含完整原文、原文件名和已采用的素材。工程 ZIP
+      还保留草稿和制作记录，请勿当作读本转发。
+    </p>
+  )
+}
+
 export function ReaderHealth({ result }: { result: NonNullable<Job['result']> }) {
   const health = result.reader_health
   const pending = health?.motion.filter((p) => ['unassessed', 'needs-review'].includes(p.decision))

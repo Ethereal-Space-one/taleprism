@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, type Job } from './api'
-import { ReaderHealth } from './ReaderHealth'
+import { ReaderHealth, ReaderPackageNote } from './ReaderHealth'
 import { PlateScreening, usePlateScreening } from './PlateScreening'
 
 type Mode = 'text' | 'review' | 'speech' | 'visual' | 'delivery' | 'reader' | 'production'
@@ -201,6 +201,7 @@ export function DeliveryPanel({
                 {result.file_count ? `${result.file_count} 个文件 · ` : ''}
                 {new Date(job!.created_at).toLocaleString('zh-CN')}
               </p>
+              {forReader && <ReaderPackageNote />}
               <div className="visual-actions">
                 <a href={result.play_url} target="_blank" rel="noreferrer">
                   打开完整播放 ↗

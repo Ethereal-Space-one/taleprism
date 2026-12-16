@@ -21,22 +21,29 @@ def file_hash(path):
 
 def read_runtime(build):
     """Capture a single verified pair; rebuilding the frontend cannot ship a partial JS/CSS file."""
+    name = "runtime-checksums.json"
     try:
-        checks = json.loads((build / "runtime-checksums.json").read_text("utf-8"))
+        checks = json.loads((build / name).read_text("utf-8"))
         names = ("reader.js", "reader.css")
         if not isinstance(checks, dict) or set(checks) != set(names):
             raise ValueError()
-        assets = {name: (build / name).read_bytes() for name in names}
-        if any(
-            not raw or hashlib.sha256(raw).hexdigest() != checks[name]
-            for name, raw in assets.items()
-        ):
-            raise ValueError()
+        assets = {}
+        for name in names:
+            raw = (build / name).read_bytes()
+            if not raw or hashlib.sha256(raw).hexdigest() != checks[name]:
+                raise ValueError()
+            assets[name] = raw
         return assets
     except (OSError, ValueError):
         raise ValueError(
-            "独立阅读器构建缺失、不完整或正在更新。请完成 ./start.sh 构建后重新导出；之前的成品未变。"
+            f"独立阅读器构建缺失、不完整或正在更新（{name}）。"
+            "请完成 ./start.sh 构建后重新导出；之前的成品未变。"
         ) from None
+
+
+def current_runtime():
+    # Preflight and export both check the portable reader, not the workbench HTML.
+    return read_runtime(REPO / "frontend/dist/reader")
 
 
 def require_current_plate_runtime(archive):
@@ -44,7 +51,7 @@ def require_current_plate_runtime(archive):
 
     Old drafts remain valid, openable archives. Only signing an illustrated edition needs this.
     """
-    current = read_runtime(REPO / "frontend/dist/reader")
+    current = current_runtime()
     try:
         with zipfile.ZipFile(archive) as z:
             for name, blob in current.items():
@@ -117,9 +124,7 @@ def export_reader(reader, pid, jid):
         for aid, asset in content["media"].items()
     }
     versions = content["versions"]
-    dist = REPO / "frontend/dist"
-    reader_build = dist / "reader"
-    runtime = read_runtime(reader_build)
+    runtime = current_runtime()
     parent = store.project_dir(pid) / "exports"
     parent.mkdir(exist_ok=True)
     staging, target = parent / (jid + ".partial"), parent / jid

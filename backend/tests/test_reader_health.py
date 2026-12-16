@@ -10,6 +10,7 @@ from test_plate_screening_workbench import MARK, decision, state
 from test_reader_motion import RAW, motion, save
 from test_reader_motion import project as project  # noqa: PLC0414 -- pytest fixture
 
+from storygal import reader_export
 from storygal.portable_reader import TEMPLATE, embed_story
 from storygal.reader_health import inspect_export
 from storygal.text import sha256
@@ -217,3 +218,36 @@ def test_valid_crc_does_not_prove_a_complete_reader(project, monkeypatch, damage
     assert not any(
         failed["id"] in p.name for p in (reader.store.project_dir(pid) / "exports").iterdir()
     )
+
+
+@pytest.mark.parametrize("name", ["reader.js", "reader.css", "runtime-checksums.json"])
+@pytest.mark.parametrize("damage", ["missing", "corrupt"])
+def test_reader_runtime_preflight_and_failed_export_preserve_last_zip(project, name, damage):
+    c, pid, _, _, config = project
+    assert save(project, config).is_success
+    base = f"/api/projects/{pid}"
+    previous = export(c, base)
+    assert previous["state"] == "completed", previous
+    url = previous["result"]["download_url"]
+    original = c.get(url).content
+    assert original.startswith(b"PK")
+    assert c.get(base + "/delivery").json()["ready_for_export"]
+
+    asset = reader_export.REPO / "frontend/dist/reader" / name
+    valid = asset.read_bytes()
+    if damage == "missing":
+        asset.unlink()
+    else:
+        asset.write_bytes(b"incomplete")
+    state = c.get(base + "/delivery").json()
+    engine = next(check for check in state["checks"] if check["id"] == "engine")
+    assert not state["ready_for_export"] and not engine["passed"]
+    assert name in engine["detail"]
+    failed = export(c, base)
+    assert failed["state"] == "failed", failed
+    assert engine["detail"] in failed["error"]
+    assert c.get(base + "/delivery").json()["latest"]["id"] == previous["id"]
+    assert c.get(url).content == original
+
+    asset.write_bytes(valid)
+    assert c.get(base + "/delivery").json()["ready_for_export"]

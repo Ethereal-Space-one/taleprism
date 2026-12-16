@@ -1,3 +1,4 @@
+import { publicCover } from './reader/disclosure'
 import { originalSpacing, preferOriginalLines, spacedVerse } from './reader/sourceLayout'
 import {
   lazy,
@@ -461,8 +462,9 @@ export function ReaderView({
     ? platePresentations.get(expandedPlate.id)?.visualDescription
     : null
   useStagePreload(data, presentation?.id, started && preferences.stage && !illustrated)
+  const coverCopy = publicCover(data.config, onlineChibi)
   const active = blockAt(data.blocks, at),
-    cover = media(data.config.cover_asset_id),
+    cover = media(coverCopy.imageId),
     image = media(presentation?.image_asset_id)
   const clip = data.blocks.flatMap((b) => b.audio).find((c) => c.take_id === audio.current)
   const progress = Math.min(
@@ -1130,7 +1132,7 @@ export function ReaderView({
               className="reader-cover-art"
               src={cover.url}
               onLoad={() => loaded(cover.id)}
-              alt={`${data.config.title}章节封面`}
+              alt={`${coverCopy.title}章节封面`}
               onError={() => failed(cover.id)}
             />
           )}
@@ -1162,19 +1164,11 @@ export function ReaderView({
             )}
           </header>
           <div className="reader-cover-copy">
-            <p className="reader-cover-source">
-              {data.config.map_profile === 'chibi'
-                ? '三国演义 · 第四十九—五十回'
-                : data.project.filename.replace(/\.txt$/i, '')}
-            </p>
-            <h1 className={data.config.title.length > 8 ? 'reader-long-title' : ''}>
-              {data.config.title}
+            {coverCopy.source && <p className="reader-cover-source">{coverCopy.source}</p>}
+            <h1 className={coverCopy.title.length > 8 ? 'reader-long-title' : ''}>
+              {coverCopy.title}
             </h1>
-            <p className="reader-cover-subtitle">
-              {onlineChibi
-                ? '江上两营，隔水相望。'
-                : data.config.subtitle || '以原文为卷，随文字入境。'}
-            </p>
+            <p className="reader-cover-subtitle">{coverCopy.subtitle}</p>
             {nav.resume.byte > data.blocks[0].byte_start && (
               <div className="reader-resume">
                 <span>

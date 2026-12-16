@@ -1,3 +1,4 @@
+import { publicCover } from '../reader/disclosure'
 import type { ReaderBlock, ReaderContent } from '../reader-types'
 import { galleryAtPosition } from '../reader/imageBrowsing'
 import { resolvePlatePresentations } from '../reader/platePresentation'
@@ -50,7 +51,8 @@ export function inspectPhrase(
   const q = query.trim()
   if (!q) return []
   const hits: string[] = []
-  if (data.config.title.includes(q) || data.config.subtitle.includes(q)) hits.push('封面文字')
+  const { source, title, subtitle } = publicCover(data.config)
+  if ([source, title, subtitle].some((line) => line.includes(q))) hits.push('封面文字')
   if (proof.visibleBlocks.some((b) => b.text.includes(q))) hits.push('已读原文')
   const contains = (s?: string | null) => !!s?.includes(q)
   if (proof.gallery.some((p) => contains(p.title))) hits.push('已解锁画卷标题')

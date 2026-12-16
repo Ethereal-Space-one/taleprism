@@ -17,7 +17,16 @@ try {
   blocks[1].audio=[{take_id:'v',speaker_id:'s'}]
   const data={blocks,project:{canonical_sha256:'not-a-frozen-sample'},config:{title:'渡口',subtitle:'',illustrations:[{id:'plate',image_asset_id:'p',after_byte:blocks[1].byte_end,title:'旧身份',description:'字条写着旧身份'}]},media:{a:{type:'audio',credit:'作者'},v:{type:'audio'}},characters:{s:{name:'船长'}}}
   assert.equal(proofAt(data,4,'before'),null)
+  const {publicCover}=require(path.join(tmp,'reader/disclosure.js'))
+  data.project.filename='小满回来了.txt'
+  assert.deepEqual(publicCover(data.config),{source:'',title:'渡口',subtitle:'以原文为卷，随文字入境。',imageId:undefined})
+  const chibi={...data.config,map_profile:'chibi',subtitle:'保留章名下的说明'}
+  assert.equal(publicCover(chibi,true).subtitle,'江上两营，隔水相望。')
+  assert.equal(publicCover(chibi).subtitle,chibi.subtitle)
   const start=proofAt(data,0,'before')
+  assert.deepEqual(inspectPhrase(data,start,'小满'),[])
+  assert.deepEqual(inspectPhrase(data,start,'随文字入境'),['封面文字'])
+  assert.deepEqual(inspectPhrase({...data,config:chibi},start,'三国演义'),['封面文字'])
   assert.equal(start.last,undefined)
   assert.deepEqual(start.gallery,[])
   assert.deepEqual(inspectPhrase(data,start,'渡口'),['封面文字'])
