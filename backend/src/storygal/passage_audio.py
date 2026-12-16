@@ -126,7 +126,12 @@ class PassageAudio:
                     raise ValueError("已接受的" + self.label + "与现有记录冲突。")
             except ValueError as exc:
                 if strict:
-                    raise
+                    start = take.get("byte_start")
+                    paragraph = next(
+                        (n for n, b in enumerate(blocks, 1) if b["byte_start"] == start), None
+                    )
+                    location = f"第 {paragraph} 段" if paragraph else f"源字节 {start}"
+                    raise ValueError(f"{location}：{exc}") from exc
                 issues.append(str(exc))
                 continue
             aid = take["id"]

@@ -33,8 +33,8 @@ async function run(){
  await open.click();assert.equal(await rights.inputValue(),'');assert.equal(await txt.evaluate(el=>el.files.length),0)
  await txt.setInputFiles(file('different.txt','另一份文件。'));await rights.selectOption('authorized')
  const source='这是作者自己的第一段。\r\n这份朗读来自同一项目中的第二段。'
- await txt.setInputFiles(file('B.txt',source));assert.equal(await rights.inputValue(),'');assert(!(await rights.evaluate(e=>e.checkValidity())))
- await rights.selectOption('owned');await submit.click();await p.getByRole('heading',{name:'B',exact:true}).waitFor()
+ await txt.setInputFiles(file('小满回来了.txt',source));assert.equal(await rights.inputValue(),'');assert(!(await rights.evaluate(e=>e.checkValidity())))
+ await rights.selectOption('owned');await submit.click();await p.getByRole('heading',{name:'小满回来了',exact:true}).waitFor()
  const pid=await p.evaluate(()=>localStorage.getItem('storygal-project')),prefix='/api/projects/'+pid,reader=prefix+'/reader'
  assert.equal((await(await q.get(prefix)).json()).rights_status,'owned')
  check('fresh TXT form and explicit rights on every file change')
@@ -73,6 +73,28 @@ async function run(){
  p.once('dialog',d=>d.dismiss());await p.getByRole('button',{name:'载入最新配置',exact:true}).click();assert.equal(await plateTitle.inputValue(),'要交付的插图')
  await p.getByRole('button',{name:'保存章节编排',exact:true}).click();await p.waitForFunction(()=>!document.querySelector('.reader-editor .visual-actions button.primary')?.disabled)
  const b1=await exportBook();assert.equal(b1.reader.config.reading_layout,'illustrated');assert.equal(b1.reader.config.illustrations[0].title,'要交付的插图');assert(b1.files.some(s=>s.startsWith('media/')));assert(b1.rights.includes('owned'));assert.equal(b1.source,source)
+ assert.equal(b1.reader.project.filename,'小满回来了.txt')
+ await p.locator('.export-result').getByText(/阅读器 ZIP 含完整原文、原文件名/).waitFor()
+ const dest=path.join(temp,'offline')
+ const extracted=spawnSync(python,['-c',"import io,sys,zipfile; zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())).extractall(sys.argv[1])",dest],{input:await blob()})
+ assert.equal(extracted.status,0,extracted.stderr.toString())
+ const offline=await browser.newContext({offline:true})
+ const book=await offline.newPage()
+ await book.goto(require('node:url').pathToFileURL(path.join(dest,'index.html')).href)
+ const cover=book.locator('.reader-cover-copy')
+ await cover.waitFor({timeout:8000})
+ assert.equal(await cover.locator('h1').innerText(),'另一页保存的标题')
+ assert.equal(await cover.locator('.reader-cover-subtitle').innerText(),'以原文为卷，随文字入境。')
+ assert(!(await book.locator('.reader-cover').innerText()).includes('小满'))
+ assert(!(await book.title()).includes('小满'))
+ await offline.close()
+ check('offline ZIP retains original filename and text but displays only the reviewed cover')
+ const receipt=p.locator('.export-result details').filter({has:p.locator('summary',{hasText:'读本体检单'})})
+ await receipt.locator('summary').click()
+ assert.match(await receipt.innerText(),/2 段正文/)
+ assert.match(await receipt.innerText(),/1 份图像、0 份音频/)
+ assert.match(await receipt.innerText(),/第 1 段后/)
+ check('download entry reports actual ZIP contents and per-plate decisions')
  check('dirty plate blocks ZIP and accidental navigation; real saved illustrated ZIP matches artwork/layout/rights/source')
  await p.getByText('段落朗读（可选）',{exact:true}).click();await p.getByLabel('朗读对应的原文段落').selectOption({index:2})
  const voiceFile=p.getByLabel('选择本机录音'),voiceCredit=p.getByLabel('录音来源与使用许可',{exact:true}),uploadVoice=p.getByRole('button',{name:'存为待审录音'})
@@ -91,7 +113,7 @@ async function run(){
  const restoreZip=await q.get(prefix+'/bundle');assert(restoreZip.ok())
  await p.getByText('手动导入与原文练习',{exact:true}).click()
  await p.getByLabel('导入可编辑工程',{exact:true}).setInputFiles(file('ordinary.zip',await restoreZip.body(),'application/zip'))
- await p.getByText('已恢复“B.txt”。',{exact:true}).waitFor()
+ await p.getByText('已恢复“小满回来了.txt”。',{exact:true}).waitFor()
  const copy=await p.evaluate(()=>localStorage.getItem('storygal-project'));assert.notEqual(pid,copy)
  assert(!(await(await q.get('/api/projects/'+copy)).json()).single_plate_studio)
  // Only the generated tmp project's WAV is displaced to exercise real recovery.
@@ -105,6 +127,18 @@ async function run(){
  await p.getByText(/无朗读，保留纯文字/).waitFor()
  const b3=await exportBook();assert(!b3.reader.blocks[1].narration);assert.equal(b3.reader.blocks[0].narration.id,healthy);assert.equal(b3.files.filter(s=>s.startsWith('media/')&&s.endsWith('.wav')).length,1)
  fs.renameSync(wavPath+'.held',wavPath);check('ordinary project records, exports and restores without conversion, then locates/repairs the affected voice without changing the healthy one and re-exports')
+ // A failed re-export without a revision change must not show a green success
+ // for the old ZIP. Remove only this temporary project's remaining voice.
+ const firstAudio=path.join(serverRoot,'projects',copy,'narration',healthy+'.wav'),beforeFailure=await blob()
+ fs.renameSync(firstAudio,firstAudio+'.held')
+ try {
+   await exportBtn.click()
+   await p.getByText(/上次导出未完成.*第 1 段/).waitFor()
+   assert.match(await p.locator('.export-result').innerText(),/上一次成功导出/)
+   assert.deepEqual(await blob(),beforeFailure)
+ } finally {fs.renameSync(firstAudio+'.held',firstAudio)}
+ await p.reload();await readerTab.click()
+ check('failed retry identifies the missing narration and preserves the prior download')
  await p.getByText('备份可编辑工程',{exact:true}).click()
  await p.getByText(/给自己或下一位制作者，不是给读者的成品/).waitFor()
  await p.getByText(/完整工程 ZIP 按解压后大小计算，上限 160 MB/).waitFor()
@@ -126,6 +160,14 @@ async function run(){
    assert.equal((await(await q.get(ep)).json()).takes.length,s.takes.length);assert((await(await q.get('/api/projects/'+copy+'/bundle/preflight')).json()).can_export)
    check('actual 27 × 120s retained takes: before-overflow warning on 28th, cancel keeps file/credit, history and portable capacity')
  }
+ const readerHref=await p.getByRole('link',{name:'下载阅读器 ↓',exact:true}).getAttribute('href')
+ await p.getByRole('button',{name:'交付检查',exact:true}).click()
+ const delivery=p.locator('.delivery-output')
+ assert.equal(await delivery.getByRole('link',{name:'下载阅读器 ↓',exact:true}).getAttribute('href'),readerHref)
+ await delivery.locator('summary',{hasText:'读本体检单'}).click()
+ assert.match(await delivery.innerText(),/1 份图像、1 份音频/)
+ assert.match(await delivery.innerText(),/解压后打开 index.html/)
+ check('delivery and reader tabs identify the same reader, not an editable backup')
  // A genuine pre-coverage manifest is admissible, but cannot attest that
  // the old author had no notes. Only the additive inventory marker is absent.
  const oldZip=spawnSync(python,['-c',`import io,json,sys,zipfile

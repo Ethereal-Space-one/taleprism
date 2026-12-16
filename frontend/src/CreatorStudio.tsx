@@ -174,6 +174,9 @@ function SourceStep({
             </label>
           </div>
           <div hidden={source !== 'file'}>
+            <p className="asset-helper">
+              文件名会成为初始章名，也会保留在阅读包中。导入前请确认适合公开。
+            </p>
             <label>
               原文 TXT 文件
               <input

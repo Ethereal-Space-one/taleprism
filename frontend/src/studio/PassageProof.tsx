@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { publicCover } from '../reader/disclosure'
 import type { ReaderContent, ReaderIllustration } from '../reader-types'
 import { resolveReadingMotion } from '../reader/motion/recipes'
 import { startEnvironmentMotion } from '../reader/motion/runtime'
@@ -49,7 +50,7 @@ function Motion({ data, plate }: { data: ReaderContent; plate: ReaderIllustratio
 
 function CoverProof({ data }: { data: ReaderContent }) {
   const [broken, setBroken] = useState(false)
-  const { title, subtitle, cover_asset_id: id } = data.config
+  const { source, title, subtitle, imageId: id } = publicCover(data.config)
   const asset = id ? data.media[id] : undefined
   const image = asset?.type === 'image' && !broken ? asset : undefined
   return (
@@ -58,8 +59,9 @@ function CoverProof({ data }: { data: ReaderContent }) {
       <p>
         把章名、副标题和封面图一起看：第一次翻开，读者已经知道什么？这是不是你想让读者此时知道的？
       </p>
+      {source && <p>{source}</p>}
       <p>{title}</p>
-      {subtitle && <p>{subtitle}</p>}
+      <p>{subtitle}</p>
       {image ? (
         <figure>
           <img src={image.url} alt={title + '章节封面'} onError={() => setBroken(true)} />

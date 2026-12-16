@@ -5,7 +5,7 @@ import shutil
 
 from .exporter import BUNDLE, BUNDLE_HASH, ENGINE, REPO, assert_versions
 from .production import Production
-from .reader_export import require_current_plate_runtime
+from .reader_export import current_runtime, require_current_plate_runtime
 from .review import ConflictError
 from .storage import now
 from .text import sha256
@@ -141,9 +141,8 @@ class Delivery:
         check("audio", "已选配音", "speech", audio)
 
         def reader_build():
-            if not (REPO / "frontend/dist/index.html").is_file():
-                raise ValueError("请重新构建阅读器。")
-            return "阅读器已构建。"
+            current_runtime()
+            return "已核对独立阅读器的脚本、样式和校验清单。"
 
         if reader_export and self.reader:
             check(

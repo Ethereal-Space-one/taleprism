@@ -6,9 +6,11 @@ import zipfile
 
 from .exporter import assert_versions, copy_verified, include_project_license, published_fields
 from .llm import api_key
+from .plate_screening_api import read_row as read_screening
 from .portable_reader import TEMPLATE, embed_story
 from .production import Production
 from .reader import REPO
+from .reader_health import inspect_export
 
 
 def file_hash(path):
@@ -19,22 +21,29 @@ def file_hash(path):
 
 def read_runtime(build):
     """Capture a single verified pair; rebuilding the frontend cannot ship a partial JS/CSS file."""
+    name = "runtime-checksums.json"
     try:
-        checks = json.loads((build / "runtime-checksums.json").read_text("utf-8"))
+        checks = json.loads((build / name).read_text("utf-8"))
         names = ("reader.js", "reader.css")
         if not isinstance(checks, dict) or set(checks) != set(names):
             raise ValueError()
-        assets = {name: (build / name).read_bytes() for name in names}
-        if any(
-            not raw or hashlib.sha256(raw).hexdigest() != checks[name]
-            for name, raw in assets.items()
-        ):
-            raise ValueError()
+        assets = {}
+        for name in names:
+            raw = (build / name).read_bytes()
+            if not raw or hashlib.sha256(raw).hexdigest() != checks[name]:
+                raise ValueError()
+            assets[name] = raw
         return assets
     except (OSError, ValueError):
         raise ValueError(
-            "独立阅读器构建缺失、不完整或正在更新。请完成 ./start.sh 构建后重新导出；之前的成品未变。"
+            f"独立阅读器构建缺失、不完整或正在更新（{name}）。"
+            "请完成 ./start.sh 构建后重新导出；之前的成品未变。"
         ) from None
+
+
+def current_runtime():
+    # Preflight and export both check the portable reader, not the workbench HTML.
+    return read_runtime(REPO / "frontend/dist/reader")
 
 
 def require_current_plate_runtime(archive):
@@ -42,7 +51,7 @@ def require_current_plate_runtime(archive):
 
     Old drafts remain valid, openable archives. Only signing an illustrated edition needs this.
     """
-    current = read_runtime(REPO / "frontend/dist/reader")
+    current = current_runtime()
     try:
         with zipfile.ZipFile(archive) as z:
             for name, blob in current.items():
@@ -81,6 +90,7 @@ def export_reader(reader, pid, jid):
     }
     # An explicit null is important: unlike an absent motion key it cannot
     # trigger a legacy sample effect. Leave the editable configuration intact.
+    author_plates = content["config"].get("illustrations", [])
     if "illustrations" in content["config"]:
         plates = []
         for plate in content["config"]["illustrations"]:
@@ -114,9 +124,7 @@ def export_reader(reader, pid, jid):
         for aid, asset in content["media"].items()
     }
     versions = content["versions"]
-    dist = REPO / "frontend/dist"
-    reader_build = dist / "reader"
-    runtime = read_runtime(reader_build)
+    runtime = current_runtime()
     parent = store.project_dir(pid) / "exports"
     parent.mkdir(exist_ok=True)
     staging, target = parent / (jid + ".partial"), parent / jid
@@ -294,8 +302,8 @@ def export_reader(reader, pid, jid):
                 if p.is_file()
             },
         }
-        (staging / "storygal-delivery.json").write_text(
-            json.dumps(inventory, ensure_ascii=False, indent=2), encoding="utf-8"
+        (staging / "storygal-delivery.json").write_bytes(
+            json.dumps(inventory, ensure_ascii=False, indent=2).encode()
         )
         with zipfile.ZipFile(zip_staging, "w", zipfile.ZIP_DEFLATED) as z:
             for p in sorted(staging.rglob("*")):
@@ -308,11 +316,18 @@ def export_reader(reader, pid, jid):
                         z.writestr(info, p.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
                     else:
                         z.write(p, p.relative_to(staging))
+        # Read what the recipient actually gets, not only the staging directory.
+        with store.db() as db:
+            saved_sheet = read_screening(db, pid) if author_plates else None
         with zipfile.ZipFile(zip_staging) as z:
-            if z.testzip() is not None or set(z.namelist()) != set(inventory["files"]) | {
-                "storygal-delivery.json"
-            }:
-                raise ValueError("阅读器压缩包校验失败，请重试。")
+            health = inspect_export(
+                z,
+                content,
+                store.get(pid),
+                author_plates,
+                json.loads(saved_sheet[1]) if saved_sheet else None,
+                inventory=inventory,
+            )
         digest = file_hash(zip_staging)
         store.verify(pid)
         with store.db() as db:
@@ -329,6 +344,7 @@ def export_reader(reader, pid, jid):
             "file_count": len(inventory["files"]),
             "play_url": f"/play/{pid}/{jid}/index.html",
             "download_url": f"/api/projects/{pid}/exports/{jid}/download",
+            "reader_health": health,
             "checks": {
                 "source": True,
                 "paragraph_text": True,

@@ -6,6 +6,7 @@ import { CreativeDesk } from './studio/CreativeDesk'
 import { PassageSoundscape } from './studio/PassageSoundscape'
 import { PassageVoice } from './studio/PassageVoice'
 import { PassageProof } from './studio/PassageProof'
+import { ReaderHealth, ReaderPackageNote } from './ReaderHealth'
 import { BundleBackup } from './BundleBackup'
 import { PlateScreening } from './PlateScreening'
 import { ArrangementEditor } from './reader/ArrangementEditor'
@@ -524,9 +525,9 @@ export function ReaderPanel({
       <p className="asset-helper">
         {studio
           ? voiceOnly
-            ? '不需要插图也能试读和交付。阅读包只含已采用的朗读或声景；待审素材和私有依据不公开。'
+            ? '不需要插图也能试读和交付。朗读或声景只打包已采用的版本；待审素材和私有依据不公开。'
             : '预览与导出使用已保存的版本。静图保持静止；只有已复核的动效才随阅读呈现。读者可暂停自动演绎或选择安静阅读。'
-          : '阅读包给读者：只包含已保存的编排、应交付的素材和已采用的声音。可编辑工程给继续制作的人，保留草稿和历史，不是同一份 ZIP。'}
+          : '预览与导出使用已保存的编排，未保存的草稿不会出现在读本里。'}
       </p>
       {studioActive && data && content.data && (
         <PassageProof
@@ -642,13 +643,17 @@ export function ReaderPanel({
                   ? '这是上次保存版本的阅读包，不包含当前草稿。'
                   : stale
                     ? '制作状态已变，下方为旧版阅读器。'
-                    : '✓ 阅读器已导出，原文与资源检查通过。'}
+                    : latest?.state === 'failed' || latest?.state === 'running'
+                      ? '本次导出尚未完成，下方保留上一次成功导出的阅读器。'
+                      : '✓ 阅读器已导出，原文与资源检查通过。'}
               </span>
               {exported.result.copy_notice && (
                 <p className="notice" role="status">
                   {exported.result.copy_notice}
                 </p>
               )}
+              <ReaderHealth result={exported.result} />
+              <ReaderPackageNote />
               <div>
                 <a href={exported.result.play_url} target="_blank" rel="noreferrer">
                   打开导出版 ↗

@@ -1,4 +1,14 @@
-import type { ReaderContent, ReaderMapData } from '../reader-types'
+import type { ReaderConfig, ReaderContent, ReaderMapData } from '../reader-types'
+
+// Keep the project filename in the archive, not as a second, unreviewed title.
+export function publicCover(config: ReaderConfig, onlineChibi = false) {
+  return {
+    source: config.map_profile === 'chibi' ? '三国演义 · 第四十九—五十回' : '',
+    title: config.title,
+    subtitle: onlineChibi ? '江上两营，隔水相望。' : config.subtitle || '以原文为卷，随文字入境。',
+    imageId: config.cover_asset_id,
+  }
+}
 
 const boundary = (at: number) => (Number.isSafeInteger(at) && at >= 0 ? at : -1)
 

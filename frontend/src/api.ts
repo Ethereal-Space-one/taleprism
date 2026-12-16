@@ -93,6 +93,13 @@ export type Job = {
     format?: string
     archive_sha256?: string
     copy_notice?: string
+    reader_health?: {
+      paragraphs: number
+      images: number
+      audio: number
+      original_sha256: string
+      motion: { plate: string; title: string; paragraph: number; decision: string }[]
+    }
     file_count?: number
     play_url?: string
     download_url?: string
