@@ -33,7 +33,7 @@ In the [reader-only edition of *The Door Left Open*](docs/DOWNLOADS.md#仅试读
 
 ## Start with one chapter
 
-1. **Download one package.** Get the [AI Author Starter](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.7/taleprism-agent-starter.zip), extract it, and add a chapter such as `chapter.txt` beside `prompts/`. Open the folder in Codex or Claude Code. In an upload-only chat, attach the chapter and the two templates below.
+1. **Download one package.** Get the [AI Author Starter](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.8/taleprism-agent-starter.zip), extract it, and add a chapter such as `chapter.txt` beside `prompts/`. Open the folder in Codex or Claude Code. In an upload-only chat, attach the chapter and the two templates below.
 2. **Ask for a brief, not finished images.** Send this to your agent:
 
    > Use Taleprism for this chapter. Read `prompts/01-source.md`, `prompts/03-shot-plan.md`, and `chapter.txt`, or the matching attachments. Keep the source unchanged. Pick up to three places where an illustration would help; leave a slot empty if none fits. For each, give the placement and exact quote: what can be seen or heard now, and which later line permits the detail you are withholding? For a continuation, name the last selected frame, what stays and why anything changes. Separate inference from fact. Return Markdown and stop for my review before generating images.
@@ -50,12 +50,12 @@ Review each finished illustration at its source passage. Stillness is a valid ch
 
 ## Open a finished work, or make your own
 
-The [**Chibi bundle**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.7/taleprism-chibi-work.zip) shows how to stage an ensemble and reveal a battle. The [**Last Light bundle**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.7/taleprism-last-light-work.zip) gives you a guided three-shot exercise in character, camera, and prop continuity. Each comes in one ZIP: open `Reader/index.html` to read or import the included `Project.zip` into the workbench to edit. *The Door Left Open* and *The Margin* are reader-only.
+The [**Chibi bundle**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.8/taleprism-chibi-work.zip) shows how to stage an ensemble and reveal a battle. The [**Last Light bundle**](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.8/taleprism-last-light-work.zip) gives you a guided three-shot exercise in character, camera, and prop continuity. Each comes in one ZIP: open `Reader/index.html` to read or import the included `Project.zip` into the workbench to edit. *The Door Left Open* and *The Margin* are reader-only.
 
-To install the local workbench, extract the [workbench source package](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.7/taleprism-workbench-source.zip), open the `taleprism/` folder containing `start.sh`, and run `./start.sh` (Python 3.11+, uv, Node.js 22.12+, npm; first setup needs a connection). Later, use `./run.sh`. On macOS, you can also open **打开Taleprism.command**.
+To install the local workbench, extract the [workbench source package](https://github.com/Ethereal-Space-one/taleprism/releases/download/v0.9.8/taleprism-workbench-source.zip), open the `taleprism/` folder containing `start.sh`, and run `./start.sh` (Python 3.11+, uv, Node.js 22.12+, npm; first setup needs a connection). Later, use `./run.sh`. On macOS, you can also open **打开Taleprism.command**.
 
 **[Works and downloads](docs/DOWNLOADS.md#works-and-downloads)** · [Workbench setup (Chinese)](docs/快速上手.md)
 
-**0.9.7** · Reapplying a storyboard keeps your edits to illustration titles and descriptions. If both versions changed the same field, you choose which to keep. New reader exports show save failures and conflicts between browser windows in the bookmarks panel. The bundled readers and Chibi online are unchanged.
+**0.9.8** · Review the same cover your readers will see. The workbench checks each offline reader before download and keeps the last good ZIP if a new export fails. The bundled readers and Chibi online are unchanged.
 
-[Current release notes](https://github.com/Ethereal-Space-one/taleprism/releases/tag/v0.9.7)
+[Current release notes](https://github.com/Ethereal-Space-one/taleprism/releases/tag/v0.9.8)

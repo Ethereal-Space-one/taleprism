@@ -65,6 +65,7 @@ ROOT_FILES = (
     "docs/RELEASE-v0.9.5.md",
     "docs/RELEASE-v0.9.6.md",
     "docs/RELEASE-v0.9.7.md",
+    "docs/RELEASE-v0.9.8.md",
     "docs/VALIDATION-v0.9.2.md",
     "docs/RELEASE-v0.9.1.md",
     "docs/VALIDATION-v0.9.1.md",

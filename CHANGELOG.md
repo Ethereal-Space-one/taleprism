@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.9.8 · Verify the reader before sharing
+
+- Check the public cover before export using the same presentation as the offline Reader. The source filename is not shown as extra cover text. The archive still contains the source text and filename; review both before sharing.
 
 - The workbench now reads back the actual offline Reader ZIP before offering a download. Its local receipt verifies original bytes, paragraph text and anchors, adopted image/audio files, and lists illustration decisions. Deliberate stills are valid; absent decisions warn rather than blocking draft exports. This does not replace playback or human sign-off, alter existing books, or publish private screening notes.
-- Delivery labels now distinguish the Reader ZIP from the editable backup and WebGAL package. Duplicate entries or bytes that differ from the export inventory stop the new download without replacing the last successful one.
+- Delivery labels now distinguish the Reader ZIP from the editable backup and WebGAL package. Duplicate entries or bytes that differ from the export inventory stop the new download without replacing the last successful one. [Release notes](docs/RELEASE-v0.9.8.md).
 
 ## 0.9.7 · Keep your edits and your place
 
